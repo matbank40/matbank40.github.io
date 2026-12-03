@@ -1010,3 +1010,8 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
   .bar nav a.nsr { display: none; }
   .bar nav a.hot { font-size: 13px; padding: 6px 10px; }
 }
+@media (max-width: 420px) {
+  body[data-api] .bar nav a.nsr { display: none; }
+  body[data-api] .bar nav a.acct { margin-left: 8px; }
+}
+@media (max-width: 374px) { body[data-api] .exsw { display: none; } }
