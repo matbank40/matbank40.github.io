@@ -203,8 +203,76 @@
     try { task.dispatchEvent(new CustomEvent("mb:check", { bubbles: true, detail: { ok: good, answer: input.value.trim() } })); } catch (e) {}
   }
 
+  /* ---------- решения аналогов: открываются после входа (их выдаёт API) ---------- */
+  var SOL_API = document.body.getAttribute("data-api") || "";
+  function solToken() { try { return localStorage.getItem("mb-token") || ""; } catch (e) { return ""; } }
+  function loginHref(task) {
+    var root = document.body.getAttribute("data-root") || "/";
+    return root + "vhod/?next=" + encodeURIComponent(location.pathname + location.search + "#" + task.id);
+  }
+  function lockCard(task, why) {
+    var soon = why === "soon";
+    return '<div class="sol-lock">' +
+      '<svg class="sol-lock-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>' +
+      '<div><b>' + (soon ? "Решения скоро откроются" : "Решение — после входа") + '</b>' +
+      '<p>' + (soon ? "Пошаговые решения ко всем аналогам будут доступны после регистрации. Вход на сайте появится совсем скоро."
+                    : "Пошаговые решения ко всем аналогам открываются бесплатно после входа через VK ID, Яндекс ID или почту.") + '</p>' +
+      (soon ? "" : '<a class="btn sol-login" href="' + loginHref(task) + '">Войти и открыть решение</a>') +
+      '</div></div>';
+  }
+  function showBox(box, btn, open) {
+    if (open) box.removeAttribute("hidden"); else box.setAttribute("hidden", "");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.textContent = open ? "Скрыть решение" : "Решение";
+  }
+  // длинные формулы на телефоне: слегка уменьшаем (до 70%), остальное — прокрутка вбок
+  function fitMath(box) {
+    box.querySelectorAll('mjx-container[display="true"]').forEach(function (m) {
+      m.style.fontSize = "";
+      var cw = m.clientWidth, sw = m.scrollWidth, fs = parseFloat(getComputedStyle(m).fontSize) || 16;
+      if (sw > cw + 2) m.style.fontSize = (fs * Math.max(0.78, cw / sw)).toFixed(2) + "px";
+    });
+  }
+
+  function lockedSolution(task, btn, box) {
+    if (!box.hasAttribute("hidden")) { showBox(box, btn, false); return; }
+    if (box.getAttribute("data-ok")) { showBox(box, btn, true); return; }
+    if (!SOL_API) { box.innerHTML = lockCard(task, "soon"); showBox(box, btn, true); return; }
+    var tk = solToken();
+    if (!tk) { box.innerHTML = lockCard(task, "login"); showBox(box, btn, true); return; }
+    box.innerHTML = '<p class="wait sol-wait">Загружаем решение…</p>'; showBox(box, btn, true);
+    fetch(SOL_API + "/api/sol?id=" + encodeURIComponent(task.id.replace(/^t/, "")), { headers: { Authorization: "Bearer " + tk } })
+      .then(function (r) {
+        if (r.status === 401) { try { localStorage.removeItem("mb-token"); } catch (e) {} throw "login"; }
+        if (!r.ok) throw "err";
+        return r.json();
+      })
+      .then(function (j) {
+        var html = j && j.sol && j.sol[task.id.replace(/^t/, "")];
+        if (!html) { box.innerHTML = '<p class="wait">Решение к этой задаче появится позже.</p>'; return; }
+        box.innerHTML = '<div class="sol-head">Решение</div>' + html;
+        box.setAttribute("data-ok", "1");
+        box.classList.add("sol-in");
+        if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).then(function () { fitMath(box); }).catch(function () {});
+      })
+      .catch(function (e) {
+        box.innerHTML = e === "login" ? lockCard(task, "login")
+          : '<p class="wait">Не получилось загрузить решение. Проверьте интернет и нажмите «Решение» ещё раз.</p>';
+      });
+  }
+
+  // вернулись со страницы входа — сразу открываем решение, ради которого входили
+  (function () {
+    var id; try { id = sessionStorage.getItem("mb-opensol"); } catch (e) {}
+    if (!id || !solToken()) return;
+    try { sessionStorage.removeItem("mb-opensol"); } catch (e) {}
+    var task = document.getElementById(id), btn = task && task.querySelector(".sol-btn");
+    if (btn) setTimeout(function () { task.scrollIntoView({ block: "center" }); btn.click(); }, 300);
+  })();
+
   function toggleSolution(task, btn) {
     var box = task.querySelector(".sol");
+    if (task.getAttribute("data-sol") === "lock") { lockedSolution(task, btn, box); return; }
     if (!box.innerHTML.trim()) {
       box.innerHTML = '<p class="wait">Решение появится позже.</p>';
       box.setAttribute("data-empty", "1");
@@ -220,6 +288,7 @@
     var t = e.target, task = t.closest && t.closest(".task");
     if (task && t.classList.contains("check")) { check(task); return; }
     if (task && t.classList.contains("sol-btn")) { toggleSolution(task, t); return; }
+    if (task && t.classList.contains("sol-login")) { try { sessionStorage.setItem("mb-opensol", task.id); } catch (e2) {} return; }
     if (task && t.classList.contains("draw-btn")) { toggleDraw(task, t); return; }
     var dt = t.closest && t.closest(".draw-tools button");
     if (task && dt) { drawCommand(task, dt); return; }
@@ -413,7 +482,7 @@
     var own = t.src && t.src !== "fipi";
     var lab = n.lab || n.no;
     var href = own ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/#t" + esc(t.id);
-    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '" data-no="' + n.no + '" data-src="' + esc(t.src || "fipi") + '">' +
+    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '" data-no="' + n.no + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
       '<a class="idx" href="' + href + '" title="' + esc(n.title) + " · " + esc(t.lab || "банк ФИПИ: " + t.id) + '">' + esc(label == null ? lab : label) + '</a>' +
       '<div class="body">' + (withSrc ? '<span class="srcl' + (own ? " own" : "") + '">№ ' + lab + " · " + esc(t.lab || "Банк ФИПИ") + "</span>" : "") +
       t.html + '<div class="tools">' + tools + '</div><div class="sol" hidden>' + (t.sol || "") + '</div></div></article>';
@@ -1103,4 +1172,94 @@
     if (mq.addEventListener) mq.addEventListener("change", on);
   }
   sync();
+})();
+
+/* ---------- уведомления: колокольчик в шапке и шторка сверху ---------- */
+(function () {
+  var btn = document.getElementById("ntfBtn"), sh = document.getElementById("shade"),
+      bg = document.getElementById("shadeBg"), dataEl = document.getElementById("ntfData");
+  if (!btn || !sh || !dataEl) return;
+  var items = []; try { items = JSON.parse(dataEl.textContent || "[]"); } catch (e) { return; }
+  var KEY = "mb-ntf-seen", MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  var raw = ls(KEY), seen = {};
+  try { (JSON.parse(raw || "[]") || []).forEach(function (id) { seen[id] = 1; }); } catch (e) {}
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  function age(d) { if (!d) return 999; var x = new Date(d + "T00:00:00"); return Math.round((today - x) / 864e5); }
+  // впервые на сайте: старые новости не считаем непрочитанными
+  if (raw === null) items.forEach(function (it) { if (age(it.d) > 14) seen[it.id] = 1; });
+  // объявление уже закрыли во всплывающем окне — оно прочитано
+  var nt = document.getElementById("notice");
+  if (nt && ls("notice-seen") === nt.getAttribute("data-id")) seen["n" + nt.getAttribute("data-id")] = 1;
+  function unread() { return items.filter(function (it) { return !seen[it.id] && age(it.d) <= 60; }); }
+  var badge = document.getElementById("ntfN");
+  function paintBadge() {
+    var n = unread().length;
+    badge.hidden = !n; badge.textContent = n > 9 ? "9+" : n;
+    btn.classList.toggle("has", !!n);
+    btn.setAttribute("aria-label", n ? "Уведомления: новых " + n : "Уведомления");
+  }
+  function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function when(d) {
+    var a = age(d); if (!d) return "";
+    if (a === 0) return "сегодня"; if (a === 1) return "вчера";
+    var x = new Date(d + "T00:00:00");
+    return x.getDate() + " " + MON[x.getMonth()] + (x.getFullYear() !== today.getFullYear() ? " " + x.getFullYear() : "");
+  }
+  function render() {
+    var list = document.getElementById("shadeList"), fresh = unread().length;
+    document.getElementById("shadeC").textContent = fresh ? "новых: " + fresh : "всё прочитано";
+    list.innerHTML = items.map(function (it) {
+      var isNew = !seen[it.id] && age(it.d) <= 60;
+      var body = (it.t ? '<b class="sh-t">' + esc(it.t) + "</b>" : "") +
+        (it.p || []).map(function (p) { return '<p>' + esc(p) + "</p>"; }).join("") +
+        (it.li && it.li.length ? '<ul>' + it.li.map(function (l) { return "<li><b>" + esc(l[0]) + "</b>" + (l[1] ? "<span>" + esc(l[1]) + "</span>" : "") + "</li>"; }).join("") + "</ul>" : "") +
+        (it.url && it.btn ? '<a class="sh-go" href="' + esc(it.url) + '">' + esc(it.btn) + "</a>" : "");
+      return '<li class="sh-it' + (isNew ? " sh-new" : "") + '"><time>' + esc(when(it.d)) + (isNew ? '<i>новое</i>' : "") + "</time>" + body + "</li>";
+    }).join("") || '<li class="sh-empty">Пока ничего нового</li>';
+  }
+  var closeT;
+  function open() {
+    clearTimeout(closeT);
+    render();
+    sh.hidden = false; bg.hidden = false;
+    document.documentElement.classList.add("shade-lock");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { document.documentElement.classList.add("shade-on"); }); });
+    btn.setAttribute("aria-expanded", "true");
+    items.forEach(function (it) { seen[it.id] = 1; });
+    ls(KEY, JSON.stringify(Object.keys(seen)));
+    paintBadge();
+    setTimeout(function () { var x = sh.querySelector(".shade-x"); if (x) x.focus({ preventScroll: true }); }, 60);
+  }
+  function close() {
+    document.documentElement.classList.remove("shade-on");
+    btn.setAttribute("aria-expanded", "false");
+    closeT = setTimeout(function () { sh.hidden = true; bg.hidden = true; document.documentElement.classList.remove("shade-lock"); }, 320);
+  }
+  btn.addEventListener("click", function () { document.documentElement.classList.contains("shade-on") ? close() : open(); });
+  bg.addEventListener("click", close);
+  sh.addEventListener("click", function (e) { if (e.target.closest(".shade-x, .shade-grip, .sh-go")) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.documentElement.classList.contains("shade-on")) close(); });
+  // свайп вверх закрывает шторку
+  var y0 = null, inner = sh.querySelector(".shade-in");
+  sh.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; sh.style.transition = "none"; }, { passive: true });
+  sh.addEventListener("touchmove", function (e) {
+    if (y0 === null) return;
+    var dy = e.touches[0].clientY - y0;
+    if (dy < 0 && (inner.scrollTop <= 0 || inner.scrollHeight - inner.clientHeight - inner.scrollTop < 2)) sh.style.transform = "translateY(" + dy + "px)";
+  }, { passive: true });
+  sh.addEventListener("touchend", function (e) {
+    var dy = (e.changedTouches[0].clientY - (y0 || 0)); y0 = null;
+    sh.style.transition = ""; sh.style.transform = "";
+    if (dy < -70) close();
+  });
+  paintBadge();
+})();
+
+/* ---------- шапка прилипает к верху при прокрутке ---------- */
+(function () {
+  var bar = document.querySelector("header.bar"); if (!bar) return;
+  var on = false;
+  function upd() { var s = window.scrollY > 24; if (s !== on) { on = s; bar.classList.toggle("stuck", s); } }
+  window.addEventListener("scroll", upd, { passive: true }); upd();
 })();
