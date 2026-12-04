@@ -31,7 +31,7 @@
 </head>
 
 
-<body class="k-task" data-exam="ege" data-root="../" data-home="../">
+<body class="k-task" data-exam="ege" data-root="../" data-home="../" data-api="https://api.matbank.ru">
 <div class="wrap">
 <header class="bar">
   <div class="brand">
@@ -45,7 +45,7 @@
       </div>
     </details>
   </div>
-  <nav><a class="np" href="../#part1">Часть 1</a><a class="np" href="../#part2">Часть 2</a><a class="hot" href="../trenirovka/">Тренировка</a><a class="nv" href="../variant/">Вариант</a><a class="nsr" href="../poisk/" aria-label="Поиск задач" title="Поиск задач"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Поиск</span></a><span class="soc"><a class="round" href="https://vk.ru/matbank" target="_blank" rel="noopener" aria-label="Мы ВКонтакте" title="ВКонтакте">VK</a><a class="round" href="https://t.me/matbankru" target="_blank" rel="noopener" aria-label="Мы в Телеграме" title="Телеграм">TG</a></span><button class="ntf" id="ntfBtn" type="button" aria-label="Уведомления" title="Уведомления" aria-expanded="false" aria-controls="shade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><i class="ntf-n" id="ntfN" hidden></i></button>
+  <nav><a class="np" href="../#part1">Часть 1</a><a class="np" href="../#part2">Часть 2</a><a class="hot" href="../trenirovka/">Тренировка</a><a class="nv" href="../variant/">Вариант</a><a class="nsr" href="../poisk/" aria-label="Поиск задач" title="Поиск задач"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Поиск</span></a><span class="soc"><a class="round" href="https://vk.ru/matbank" target="_blank" rel="noopener" aria-label="Мы ВКонтакте" title="ВКонтакте">VK</a><a class="round" href="https://t.me/matbankru" target="_blank" rel="noopener" aria-label="Мы в Телеграме" title="Телеграм">TG</a></span><a class="acct" id="acct" href="../vhod/"><span class="acct-ava" aria-hidden="true"></span><span class="acct-t">Войти</span></a><button class="ntf" id="ntfBtn" type="button" aria-label="Уведомления" title="Уведомления" aria-expanded="false" aria-controls="shade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><i class="ntf-n" id="ntfN" hidden></i></button>
     <button class="thm" type="button" aria-label="Тёмная тема" title="Тёмная тема"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
     <button class="mbtn" type="button" id="menuBtn" aria-label="Меню" aria-controls="drawer" aria-expanded="false"><i></i><i></i><i></i></button></nav>
 </header>
@@ -950,13 +950,17 @@
 <footer>
   <div class="brandline"><b>Матбанк</b> — бесплатный банк задач ЕГЭ по профильной математике, matbank.ru</div>
   <div>Задания — открытый банк ФИПИ, fipi.ru · <a href="#" data-tour>Как пользоваться сайтом</a> · <a href="#" data-feedback>Отзыв и поддержка</a></div>
-  
+  <div class="legal"><a href="../soglashenie/">Пользовательское соглашение</a> · <a href="../konfidencialnost/">Политика обработки персональных данных</a> · <a href="../soglasie/">Согласие на обработку данных</a></div>
 </footer>
 </div>
 <div class="drawer-bg" id="drawerBg"></div>
 <aside class="drawer" id="drawer" aria-label="Меню" aria-hidden="true">
   <div class="dr-head"><a class="logo" href="../"><img src="../brand/logo-128.png" width="34" height="34" alt=""><span>Банк задач</span></a><button class="dr-x" type="button" aria-label="Закрыть меню">×</button></div>
-  
+  <div class="dr-acct" id="drAcct">
+    <div class="dr-hi">Решайте с сохранением прогресса</div>
+    <p>Статистика по номерам и работа над ошибками — на любом устройстве.</p>
+    <a class="btn red" href="../vhod/">Войти</a>
+  </div>
   <div class="dr-sec">
     <div class="dr-h">ЕГЭ · Профиль</div>
     <a href="../">Все номера</a><a href="../#part1">Часть 1 · краткий ответ</a><a href="../#part2">Часть 2 · развёрнутый ответ</a>
@@ -973,7 +977,7 @@
     <a href="#" data-tour>Как пользоваться сайтом</a><a href="#" data-feedback>Отзыв и поддержка</a>
     <a href="https://vk.ru/matbank" target="_blank" rel="noopener">Мы ВКонтакте</a><a href="https://t.me/matbankru" target="_blank" rel="noopener">Канал в Телеграме</a>
   </div>
-  
+  <div class="dr-docs"><a href="../soglashenie/">Соглашение</a><a href="../konfidencialnost/">Политика данных</a><a href="../soglasie/">Согласие</a></div>
 </aside>
 
 <div class="notice" id="notice" data-id="1795537228" hidden>
@@ -1002,7 +1006,7 @@
 
 <script type="application/json" id="feedback-cfg">{"form": "https://docs.google.com/forms/d/e/1FAIpQLSfk8qkyZtyb1VnC-lulrfS0cYvLjJ6jmQoBvs1UGTUdvaqzrA/viewform?usp=publish-editor", "tg": "https://t.me/matbankru", "vk": "https://vk.me/matbank"}</script>
 <script src="../site.js?v=19efd3c7"></script>
-
+<script src="../account.js?v=19efd3c7"></script>
 
 
 </body>

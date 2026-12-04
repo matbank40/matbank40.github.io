@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f3f5">
+<script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m&&t==="dark")m.setAttribute("content","#0e1013")})();</script>
+<title>Вход — Матбанк</title>
+<meta name="description" content="Вход через VK ID или Яндекс ID: статистика решённых задач и работа над ошибками.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://matbank.ru/vhod/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Вход — Матбанк">
+<meta property="og:description" content="Вход через VK ID или Яндекс ID: статистика решённых задач и работа над ошибками.">
+<meta property="og:url" content="https://matbank.ru/vhod/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Матбанк">
+<meta name="application-name" content="Матбанк">
+<meta name="apple-mobile-web-app-title" content="Матбанк">
+
+
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/logo-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../brand/logo-64.png">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<meta property="og:image" content="https://matbank.ru/brand/og.png">
+<link rel="stylesheet" href="../style.css?v=19efd3c7">
+<script type="application/ld+json">{}</script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]]},options:{enableMenu:false,ignoreHtmlClass:"no-tex",processHtmlClass:"sol|tex"},svg:{fontCache:"global",scale:1.05},startup:{typeset:true}};</script>
+<script defer src="../mathjax/tex-mml-svg.js"></script>
+</head>
+
+
+<body class="k-login" data-exam="ege" data-root="../" data-home="../" data-api="https://api.matbank.ru">
+<div class="wrap">
+<header class="bar">
+  <div class="brand">
+    <a class="logo" href="../" title="Матбанк — банк задач ЕГЭ"><img src="../brand/logo-128.png" width="40" height="40" alt="Матбанк"><span class="lt">Банк задач</span></a>
+    <details class="exsw">
+      <summary aria-label="Выбрать экзамен и предмет"><span class="exs-full">ЕГЭ · Профиль</span><span class="exs-short">ЕГЭ</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="exmenu" role="menu">
+        <div class="exg"><div class="exg-h">ЕГЭ</div>
+          <a role="menuitem" href=".././" class="on" aria-current="true">Математика · профиль</a><span class="soon-i">Математика · база<i>скоро</i></span><span class="soon-i">Русский язык<i>скоро</i></span><span class="soon-i">Физика<i>скоро</i></span><span class="soon-i">Химия<i>скоро</i></span>
+        </div>
+      </div>
+    </details>
+  </div>
+  <nav><a class="np" href="../#part1">Часть 1</a><a class="np" href="../#part2">Часть 2</a><a class="hot" href="../trenirovka/">Тренировка</a><a class="nv" href="../variant/">Вариант</a><a class="nsr" href="../poisk/" aria-label="Поиск задач" title="Поиск задач"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Поиск</span></a><span class="soc"><a class="round" href="https://vk.ru/matbank" target="_blank" rel="noopener" aria-label="Мы ВКонтакте" title="ВКонтакте">VK</a><a class="round" href="https://t.me/matbankru" target="_blank" rel="noopener" aria-label="Мы в Телеграме" title="Телеграм">TG</a></span><a class="acct" id="acct" href="../vhod/"><span class="acct-ava" aria-hidden="true"></span><span class="acct-t">Войти</span></a><button class="ntf" id="ntfBtn" type="button" aria-label="Уведомления" title="Уведомления" aria-expanded="false" aria-controls="shade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><i class="ntf-n" id="ntfN" hidden></i></button>
+    <button class="thm" type="button" aria-label="Тёмная тема" title="Тёмная тема"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
+    <button class="mbtn" type="button" id="menuBtn" aria-label="Меню" aria-controls="drawer" aria-expanded="false"><i></i><i></i><i></i></button></nav>
+</header>
+
+
+<section class="auth3" id="login">
+  <div class="au-card card">
+    <!-- вход -->
+    <div class="au-view" data-v="main">
+      <h1 class="au-h">Вход</h1>
+      <p class="au-lead">Чтобы открывать решения и сохранять прогресс на любом устройстве.</p>
+      <div class="providers" id="providers">
+        <button class="prov" type="button" data-p="vk"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#0077FF"/><path fill="#fff" d="M12.8 17c-5 0-7.9-3.4-8-9.1h2.5c.1 4.2 1.9 6 3.4 6.3V7.9h2.4v3.6c1.5-.2 3-1.8 3.5-3.6h2.3c-.4 2.2-2 3.8-3.2 4.5 1.2.6 3.1 2 3.8 4.6h-2.6c-.5-1.7-1.9-3.1-3.8-3.3V17h-.3Z"/></svg><span>VK ID</span></button>
+        <button class="prov" type="button" data-p="yandex"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FC3F1D"/><path fill="#fff" d="M13.3 18.5h2.1V5.5h-3c-3 0-4.6 1.6-4.6 3.9 0 1.9.9 3 2.5 4.1l-2.8 5h2.3l3.1-5.5-1.1-.7c-1.3-.9-2-1.6-2-3.1 0-1.3.9-2.2 2.6-2.2h.9v11.5Z"/></svg><span>Яндекс ID</span></button>
+      </div>
+      <div class="au-or" id="auOr" hidden><span>или</span></div>
+      <form class="au-form" id="fIn" novalidate hidden>
+        <label class="au-f"><span>Почта</span><input name="email" type="email" inputmode="email" autocomplete="username" required></label>
+        <label class="au-f"><span class="au-lab">Пароль<button class="au-link" type="button" data-go="forgot">Забыли пароль?</button></span><div class="au-pw"><input name="password" type="password" autocomplete="current-password" required><button class="au-eye" type="button" aria-label="Показать пароль" data-eye><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
+        <button class="btn au-go" type="submit">Войти</button>
+      </form>
+      <p class="au-alt" id="auUp" hidden>Нет аккаунта? <button class="au-link" type="button" data-go="up">Зарегистрироваться по почте</button></p>
+      <button class="au-link au-dev" type="button" data-p="dev" hidden>Тестовый вход</button>
+    </div>
+
+    <!-- согласие перед первым входом через VK / Яндекс -->
+    <div class="au-view" data-v="consent" hidden>
+      <button class="au-back" type="button" data-go="main">Назад</button>
+      <h1 class="au-h">Перед первым входом</h1>
+      <p class="au-lead">От <span data-pname>VK</span> мы получим только имя и фото профиля. Нужно ваше согласие с документами сайта.</p>
+      <div class="consent" data-consent>
+        <label class="cbox"><input type="checkbox" data-c="t"><span>Принимаю <a href="../soglashenie/" target="_blank">пользовательское соглашение</a></span></label>
+        <label class="cbox"><input type="checkbox" data-c="p"><span>Даю <a href="../soglasie/" target="_blank">согласие на обработку персональных данных</a> в соответствии с <a href="../konfidencialnost/" target="_blank">политикой</a></span></label>
+      </div>
+      <button class="btn au-go" type="button" data-consent-go>Продолжить</button>
+    </div>
+
+    <!-- регистрация: только почта -->
+    <div class="au-view" data-v="up" hidden>
+      <button class="au-back" type="button" data-go="main">Назад</button>
+      <h1 class="au-h">Регистрация</h1>
+      <p class="au-lead" data-domains>Пришлём письмо со ссылкой. По ней вы придумаете пароль, и аккаунт готов.</p>
+      <form class="au-form" id="fUp" novalidate>
+        <label class="au-f"><span>Почта</span><input name="email" type="email" inputmode="email" autocomplete="email" required></label>
+        <button class="btn au-go" type="submit">Получить ссылку</button>
+      </form>
+    </div>
+
+    <!-- письмо отправлено -->
+    <div class="au-view" data-v="sent" hidden>
+      <h1 class="au-h">Проверьте почту</h1>
+      <p class="au-lead">Отправили ссылку на <b data-email></b>. Она действует час. Если письма нет, загляните в «Спам».</p>
+      <div class="au-row"><button class="btn ghost" type="button" data-resend disabled>Отправить ещё раз</button><button class="au-link" type="button" data-go="up">Другой адрес</button></div>
+    </div>
+
+    <!-- забыли пароль -->
+    <div class="au-view" data-v="forgot" hidden>
+      <button class="au-back" type="button" data-go="main">Назад</button>
+      <h1 class="au-h">Новый пароль</h1>
+      <p class="au-lead">Укажите почту, с которой регистрировались. Пришлём ссылку для смены пароля.</p>
+      <form class="au-form" id="fForgot" novalidate>
+        <label class="au-f"><span>Почта</span><input name="email" type="email" inputmode="email" autocomplete="email" required></label>
+        <button class="btn au-go" type="submit">Отправить ссылку</button>
+      </form>
+    </div>
+
+    <!-- по ссылке из письма -->
+    <div class="au-view" data-v="set" hidden>
+      <h1 class="au-h" data-set-h>Создание аккаунта</h1>
+      <p class="au-lead" data-email></p>
+      <form class="au-form" id="fSet" novalidate>
+        <label class="au-f" data-new><span>Имя</span><input name="name" type="text" autocomplete="given-name" maxlength="40"></label>
+        <label class="au-f"><span>Пароль</span><div class="au-pw"><input name="password" type="password" autocomplete="new-password" required><button class="au-eye" type="button" aria-label="Показать пароль" data-eye><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+          <i class="au-meter"><s></s></i><small class="au-mtext">Не короче 8 символов, буквы и цифры</small></label>
+        <label class="au-f"><span>Пароль ещё раз</span><input name="password2" type="password" autocomplete="new-password" required></label>
+        <div data-new><div class="consent" data-consent>
+          <label class="cbox"><input type="checkbox" data-c="t"><span>Принимаю <a href="../soglashenie/" target="_blank">пользовательское соглашение</a></span></label>
+          <label class="cbox"><input type="checkbox" data-c="p"><span>Даю <a href="../soglasie/" target="_blank">согласие на обработку персональных данных</a> в соответствии с <a href="../konfidencialnost/" target="_blank">политикой</a></span></label>
+        </div></div>
+        <button class="btn au-go" type="submit" data-set-b>Создать аккаунт</button>
+      </form>
+    </div>
+
+    <p class="auth-msg" id="authMsg" aria-live="polite"></p>
+  </div>
+</section>
+
+
+
+<footer>
+  <div class="brandline"><b>Матбанк</b> — бесплатный банк задач ЕГЭ по профильной математике, matbank.ru</div>
+  <div>Задания — открытый банк ФИПИ, fipi.ru · <a href="#" data-tour>Как пользоваться сайтом</a> · <a href="#" data-feedback>Отзыв и поддержка</a></div>
+  <div class="legal"><a href="../soglashenie/">Пользовательское соглашение</a> · <a href="../konfidencialnost/">Политика обработки персональных данных</a> · <a href="../soglasie/">Согласие на обработку данных</a></div>
+</footer>
+</div>
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" aria-label="Меню" aria-hidden="true">
+  <div class="dr-head"><a class="logo" href="../"><img src="../brand/logo-128.png" width="34" height="34" alt=""><span>Банк задач</span></a><button class="dr-x" type="button" aria-label="Закрыть меню">×</button></div>
+  <div class="dr-acct" id="drAcct">
+    <div class="dr-hi">Решайте с сохранением прогресса</div>
+    <p>Статистика по номерам и работа над ошибками — на любом устройстве.</p>
+    <a class="btn red" href="../vhod/">Войти</a>
+  </div>
+  <div class="dr-sec">
+    <div class="dr-h">ЕГЭ · Профиль</div>
+    <a href="../">Все номера</a><a href="../#part1">Часть 1 · краткий ответ</a><a href="../#part2">Часть 2 · развёрнутый ответ</a>
+    <a href="../trenirovka/">Тренировка</a><a href="../variant/">Вариант</a><a href="../poisk/">Поиск задач</a>
+  </div>
+  <div class="dr-sec"><button class="dr-thm" type="button" data-thm>Тёмная тема<i data-thm-state>выкл</i></button></div>
+  <div class="dr-sec">
+    <div class="dr-h">Экзамены и предметы</div>
+    <div class="dr-g"><span class="dr-gl">ЕГЭ</span>
+      <a href="../" class="on">Математика · профиль</a><span class="dr-soon">Математика · база<i>скоро</i></span><span class="dr-soon">Русский язык<i>скоро</i></span><span class="dr-soon">Физика<i>скоро</i></span><span class="dr-soon">Химия<i>скоро</i></span>
+    </div>
+  </div>
+  <div class="dr-sec dr-misc">
+    <a href="#" data-tour>Как пользоваться сайтом</a><a href="#" data-feedback>Отзыв и поддержка</a>
+    <a href="https://vk.ru/matbank" target="_blank" rel="noopener">Мы ВКонтакте</a><a href="https://t.me/matbankru" target="_blank" rel="noopener">Канал в Телеграме</a>
+  </div>
+  <div class="dr-docs"><a href="../soglashenie/">Соглашение</a><a href="../konfidencialnost/">Политика данных</a><a href="../soglasie/">Согласие</a></div>
+</aside>
+
+<div class="notice" id="notice" data-id="1795537228" hidden>
+  <div class="notice-box" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+    <button class="notice-x" type="button" aria-label="Закрыть">×</button>
+    <h2 id="notice-title">Что нового на сайте</h2>
+    <ul class="notice-list"><li><b>Свой вариант</b><span>Задачи из банка ФИПИ или аналогов, любую можно заменить. Ссылкой на вариант можно поделиться с классом.</span></li><li><b>Поиск задач</b><span>По словам и числам из условия, например «велосипедист 3».</span></li><li><b>Тёмная тема</b><span>Значок луны в шапке сайта, на телефоне — в меню.</span></li><li><b>Аналоги ко всей первой части</b><span>1035 задач с проверкой ответа.</span></li></ul>
+    <div class="notice-actions">
+      <a class="btn red notice-go" href="https://matbank.ru/variant/">Собрать вариант</a>
+      <button class="btn ghost notice-ok" type="button">Понятно</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="shade-bg" id="shadeBg" hidden></div>
+<section class="shade" id="shade" role="dialog" aria-modal="true" aria-labelledby="shadeT" hidden>
+  <div class="shade-in">
+    <header class="shade-h"><h2 id="shadeT">Уведомления</h2><span class="shade-c" id="shadeC"></span><button class="shade-x" type="button" aria-label="Закрыть">×</button></header>
+    <ol class="shade-list" id="shadeList"></ol>
+    <footer class="shade-f"><span>Новости раньше всех —</span><a href="https://t.me/matbankru" target="_blank" rel="noopener">Телеграм</a><a href="https://vk.ru/matbank" target="_blank" rel="noopener">ВКонтакте</a></footer>
+  </div>
+  <button class="shade-grip" type="button" aria-label="Свернуть"><i></i></button>
+</section>
+<script type="application/json" id="ntfData">[{"btn": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0432\u0430\u0440\u0438\u0430\u043d\u0442", "d": "2026-11-24", "id": "n1795537228", "li": [["\u0421\u0432\u043e\u0439 \u0432\u0430\u0440\u0438\u0430\u043d\u0442", "\u0417\u0430\u0434\u0430\u0447\u0438 \u0438\u0437 \u0431\u0430\u043d\u043a\u0430 \u0424\u0418\u041f\u0418 \u0438\u043b\u0438 \u0430\u043d\u0430\u043b\u043e\u0433\u043e\u0432, \u043b\u044e\u0431\u0443\u044e \u043c\u043e\u0436\u043d\u043e \u0437\u0430\u043c\u0435\u043d\u0438\u0442\u044c. \u0421\u0441\u044b\u043b\u043a\u043e\u0439 \u043d\u0430 \u0432\u0430\u0440\u0438\u0430\u043d\u0442 \u043c\u043e\u0436\u043d\u043e \u043f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f \u0441 \u043a\u043b\u0430\u0441\u0441\u043e\u043c."], ["\u041f\u043e\u0438\u0441\u043a \u0437\u0430\u0434\u0430\u0447", "\u041f\u043e \u0441\u043b\u043e\u0432\u0430\u043c \u0438 \u0447\u0438\u0441\u043b\u0430\u043c \u0438\u0437 \u0443\u0441\u043b\u043e\u0432\u0438\u044f, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 \u00ab\u0432\u0435\u043b\u043e\u0441\u0438\u043f\u0435\u0434\u0438\u0441\u0442 3\u00bb."], ["\u0422\u0451\u043c\u043d\u0430\u044f \u0442\u0435\u043c\u0430", "\u0417\u043d\u0430\u0447\u043e\u043a \u043b\u0443\u043d\u044b \u0432 \u0448\u0430\u043f\u043a\u0435 \u0441\u0430\u0439\u0442\u0430, \u043d\u0430 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0435 \u2014 \u0432 \u043c\u0435\u043d\u044e."], ["\u0410\u043d\u0430\u043b\u043e\u0433\u0438 \u043a\u043e \u0432\u0441\u0435\u0439 \u043f\u0435\u0440\u0432\u043e\u0439 \u0447\u0430\u0441\u0442\u0438", "1035 \u0437\u0430\u0434\u0430\u0447 \u0441 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u043e\u0439 \u043e\u0442\u0432\u0435\u0442\u0430."]], "p": [], "t": "\u0427\u0442\u043e \u043d\u043e\u0432\u043e\u0433\u043e \u043d\u0430 \u0441\u0430\u0439\u0442\u0435", "url": "https://matbank.ru/variant/"}, {"btn": "", "d": "2026-11-17", "id": "wd13b0f68", "p": ["\u0424\u0418\u041f\u0418 \u0443\u0442\u0432\u0435\u0440\u0434\u0438\u043b \u0434\u0435\u043c\u043e\u0432\u0435\u0440\u0441\u0438\u044e \u0415\u0413\u042d-2027: \u0432 \u043f\u0440\u043e\u0444\u0438\u043b\u044c\u043d\u043e\u0439 \u043c\u0430\u0442\u0435\u043c\u0430\u0442\u0438\u043a\u0435 \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f 19 \u0437\u0430\u0434\u0430\u043d\u0438\u0439, \u043a\u0430\u043a \u0432 2026 \u0433\u043e\u0434\u0443"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-15", "id": "wf2adf6b0", "p": ["\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b \u0447\u0435\u0440\u0442\u0435\u0436\u0438 \u0438 \u0433\u0440\u0430\u0444\u0438\u043a\u0438 \u043a \u0430\u043d\u0430\u043b\u043e\u0433\u0430\u043c \u2116 1, 3, 8 \u0438 11 \u2014 \u043a\u0430\u043a \u0432 \u0431\u0430\u043d\u043a\u0435 \u0424\u0418\u041f\u0418"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-14", "id": "w4bcadab4", "p": ["\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b \u0430\u043d\u0430\u043b\u043e\u0433\u0438 \u043a \u2116 12 \u2014 140 \u0437\u0430\u0434\u0430\u0447 \u043d\u0430 \u043d\u0430\u0438\u0431\u043e\u043b\u044c\u0448\u0435\u0435 \u0438 \u043d\u0430\u0438\u043c\u0435\u043d\u044c\u0448\u0435\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-14", "id": "w44cf357e", "p": ["\u0424\u043e\u0440\u043c\u0443\u043b\u044b \u0432 \u0437\u0430\u0434\u0430\u0447\u0430\u0445 \u0424\u0418\u041f\u0418 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u043a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u2014 \u0447\u0438\u0442\u0430\u044e\u0442\u0441\u044f \u0442\u0430\u043a \u0436\u0435 \u0447\u0451\u0442\u043a\u043e, \u043a\u0430\u043a \u0442\u0435\u043a\u0441\u0442"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-10", "id": "w771fb9d5", "p": ["\u041f\u043e\u044f\u0432\u0438\u043b\u0430\u0441\u044c \u00ab\u0422\u0440\u0435\u043d\u0438\u0440\u043e\u0432\u043a\u0430\u00bb: \u043f\u043e\u0434\u0431\u043e\u0440\u043a\u0438 \u043f\u043e \u043d\u043e\u043c\u0435\u0440\u0430\u043c \u0438 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0430\u043c"], "t": "", "url": ""}]</script>
+
+<script type="application/json" id="feedback-cfg">{"form": "https://docs.google.com/forms/d/e/1FAIpQLSfk8qkyZtyb1VnC-lulrfS0cYvLjJ6jmQoBvs1UGTUdvaqzrA/viewform?usp=publish-editor", "tg": "https://t.me/matbankru", "vk": "https://vk.me/matbank"}</script>
+<script src="../site.js?v=19efd3c7"></script>
+<script src="../account.js?v=19efd3c7"></script>
+
+
+</body>
+</html>
