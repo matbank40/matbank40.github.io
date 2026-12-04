@@ -27,6 +27,32 @@
     if (ok) ok.focus();
   }
 
+  /* ---------- шапка: если пункты не помещаются, прячем менее важные по очереди ---------- */
+  (function () {
+    var bar = document.querySelector(".bar");
+    if (!bar) return;
+    var brand = bar.querySelector(".brand"), nav = bar.querySelector("nav");
+    var LEVELS = ["f-soc", "f-np", "f-sr", "f-ex", "f-nv", "f-lt"];
+    var over = function () {
+      var bw = 0;
+      [].forEach.call(brand.children, function (c) { bw += c.scrollWidth; });
+      bw += 16 * Math.max(0, brand.children.length - 1);
+      var cs = getComputedStyle(bar);
+      return bw + nav.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 20 > bar.clientWidth;
+    };
+    var fit = function () {
+      LEVELS.forEach(function (c) { bar.classList.remove(c); });
+      for (var i = 0; i < LEVELS.length && over(); i++) bar.classList.add(LEVELS[i]);
+    };
+    var t = null, later = function () { clearTimeout(t); t = setTimeout(fit, 60); };
+    fit();
+    window.addEventListener("resize", later);
+    window.addEventListener("load", fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    var acct = document.getElementById("acct");
+    if (acct && window.MutationObserver) new MutationObserver(later).observe(acct, { attributes: true, childList: true, subtree: true, characterData: true });
+  })();
+
   /* ---------- обучение для тех, кто зашёл впервые ---------- */
   var TOUR = [
     { t: "Задания по номерам", p: "Все задачи открытого банка ФИПИ разложены по номерам " + (EXKEY ? "ОГЭ" : "ЕГЭ") + ". Выберите номер на главной — откроются все его задачи.",

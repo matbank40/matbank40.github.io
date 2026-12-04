@@ -1045,8 +1045,6 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 }
 @media (max-width: 374px) { body[data-api] .exsw { display: none; } }
 /* со входом в шапке тесно: соцсети уходят в меню и в шторку уведомлений, переключатель экзамена — только на широких экранах */
-@media (max-width: 1440px) { body[data-api] .bar .soc { display: none; } }
-@media (max-width: 1100px) { body[data-api] .bar nav a.np { display: none; } }
 @media (max-width: 420px) { body[data-api] .exsw { display: none; } }
 .ap-head .cab-ava { background: var(--accent); color: #fff; }
 
@@ -1155,3 +1153,9 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .ask .ask-how { margin: 14px 0 0; font-size: 14px; color: var(--mute); }
 .ask .notice-actions { margin-top: 18px; }
 @media (max-width: 420px) { .ask .notice-actions .btn { flex: 1 1 100%; text-align: center; } }
+
+/* шапка: лишнее прячется скриптом по реальной ширине (site.js, fitBar) */
+.bar.f-soc .soc, .bar.f-np nav a.np, .bar.f-nv nav a.nv { display: none; }
+.bar.f-sr nav a.nsr span { display: none; }
+.bar.f-ex .exs-full { display: none; } .bar.f-ex .exs-short { display: inline; }
+.bar.f-lt .logo span.lt { display: none; }
