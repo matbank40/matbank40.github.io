@@ -8,7 +8,7 @@
 
   function showNotice() {
     var nt = document.getElementById("notice");
-    if (!nt) return;
+    if (!nt || document.getElementById("login") || document.getElementById("cabinet")) return;
     var key = "notice-seen", nid = nt.getAttribute("data-id");
     if (store(key) === nid) return;
     var closeNotice = function () {
