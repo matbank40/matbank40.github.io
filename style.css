@@ -1148,3 +1148,10 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
   .pf-row.open .pf-ed { display: none; }
   .pf-row.open .pf-v { grid-column: 1 / -1; }
 }
+
+/* ---------- предложение войти ---------- */
+.ask .notice-box { max-width: 480px; }
+.ask .notice-list { margin-top: 2px; }
+.ask .ask-how { margin: 14px 0 0; font-size: 14px; color: var(--mute); }
+.ask .notice-actions { margin-top: 18px; }
+@media (max-width: 420px) { .ask .notice-actions .btn { flex: 1 1 100%; text-align: center; } }

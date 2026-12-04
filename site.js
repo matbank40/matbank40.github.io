@@ -95,8 +95,37 @@
     if (a) { e.preventDefault(); showTour(); }
   });
 
-  if (store("tour-done") === "1" || navigator.webdriver) showNotice();
-  else showTour(showNotice);
+  /* ---------- предложение войти: один раз, если вход подключён и человек не вошёл ---------- */
+  function showAuthAsk(done) {
+    var B = document.body, root = B.getAttribute("data-root") || "";
+    if (!B.getAttribute("data-api") || store("mb-token") || store("auth-ask") === "1" ||
+        document.getElementById("login") || document.getElementById("cabinet")) return done && done();
+    var el = document.createElement("div");
+    el.className = "notice ask";
+    el.innerHTML = '<div class="notice-box" role="dialog" aria-modal="true" aria-labelledby="ask-title">' +
+      '<button class="notice-x" type="button" aria-label="Закрыть">×</button>' +
+      '<h2 id="ask-title">Войдите, чтобы открыть решения</h2>' +
+      '<ul class="notice-list">' +
+      '<li><b>Пошаговые решения</b><span>к задачам ФИПИ и аналогам открываются только после входа</span></li>' +
+      '<li><b>Прогресс и ошибки</b><span>без входа не сохраняются: решённое не отмечается, статистики нет</span></li>' +
+      '</ul>' +
+      '<p class="ask-how">Через VK ID, Яндекс ID или почту — бесплатно.</p>' +
+      '<div class="notice-actions"><a class="btn red" data-a="go" href="' + root + 'vhod/?next=' + encodeURIComponent(location.pathname) + '">Войти или зарегистрироваться</a>' +
+      '<button class="btn ghost" data-a="skip" type="button">Пропустить</button></div></div>';
+    document.body.appendChild(el);
+    var close = function () { el.remove(); document.removeEventListener("keydown", onKey); store("auth-ask", "1"); if (done) done(); };
+    var onKey = function (e) { if (e.key === "Escape") close(); };
+    el.addEventListener("click", function (e) {
+      if (e.target.closest('[data-a="go"]')) { store("auth-ask", "1"); return; }
+      if (e.target === el || e.target.closest('.notice-x, [data-a="skip"]')) close();
+    });
+    document.addEventListener("keydown", onKey);
+    el.querySelector('[data-a="go"]').focus();
+  }
+  var afterTour = function () { showAuthAsk(showNotice); };
+
+  if (store("tour-done") === "1" || navigator.webdriver) afterTour();
+  else showTour(afterTour);
 
   /* ---------- своя клавиатура для ответа: на телефонах у системной часто нет минуса ---------- */
   var TOUCH = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
