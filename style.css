@@ -413,12 +413,39 @@ body.kb-open { padding-bottom: 300px; }
 .tabs i { font-style: normal; font-weight: 400; opacity: .6; margin-left: 7px; }
 
 /* ---------- аккаунт ---------- */
-.bar nav a.acct { display: inline-flex; align-items: center; gap: 8px; margin-left: 18px; opacity: 1; padding: 0 14px 0 4px; height: 36px;
-  border-radius: 999px; background: rgba(255,255,255,.1); }
-.bar nav a.acct:hover { background: rgba(255,255,255,.2); text-decoration: none; }
+.bar nav a.acct { display: inline-flex; align-items: center; gap: 8px; margin-left: 18px; opacity: 1; height: 36px; border-radius: 999px;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
+/* не вошёл — светлая кнопка «Войти», заметная на тёмной шапке */
+.bar nav a.acct.out, .bar nav a.acct:not(.in) { background: #fff; color: #15161a; padding: 0 16px 0 12px; font-weight: 600; }
+.bar nav a.acct.out:hover, .bar nav a.acct:not(.in):hover { background: #ffe3e3; color: #15161a; text-decoration: none; }
+.bar nav a.acct:not(.in) .acct-ava { width: 18px; height: 18px; background: none; }
+.bar nav a.acct:not(.in) .acct-ava:empty { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315161a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3'/%3E%3Cpath d='M10 17l5-5-5-5'/%3E%3Cpath d='M15 12H3'/%3E%3C/svg%3E") center/18px no-repeat; }
+/* вошёл — аватар в кольце + имя, по нажатию меню */
+.bar nav a.acct.in { background: rgba(255,255,255,.1); color: #fff; padding: 0 14px 0 4px; }
+.bar nav a.acct.in:hover, .bar nav a.acct.in[aria-expanded="true"] { background: rgba(255,255,255,.22); text-decoration: none; }
+.bar nav a.acct.in .acct-ava { box-shadow: 0 0 0 2px var(--bar), 0 0 0 3.5px #fff; background: var(--accent); color: #fff; }
+.bar nav a.acct.in .acct-t::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; vertical-align: 2px;
+  border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; transform: rotate(45deg); opacity: .7; }
 .acct-ava { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--bar); display: inline-flex; align-items: center;
   justify-content: center; font-size: 13px; font-weight: 700; overflow: hidden; flex: none; }
-.acct-ava:empty { background: rgba(255,255,255,.18) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='4' fill='%23fff'/%3E%3Cpath d='M4 21c1-4 4.5-6 8-6s7 2 8 6' fill='%23fff'/%3E%3C/svg%3E") center/18px no-repeat; }
+.acct-t { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* меню аккаунта */
+.acct-pop { position: fixed; z-index: 70; width: 280px; background: var(--card); color: var(--ink); border-radius: 18px; padding: 8px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.22); opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top right;
+  transition: opacity .16s ease, transform .16s ease; }
+.acct-pop.on { opacity: 1; transform: none; }
+.ap-head { display: flex; gap: 12px; align-items: center; padding: 10px 10px 12px; }
+.ap-head .cab-ava { width: 44px; height: 44px; font-size: 18px; flex: none; }
+.ap-head b { display: block; font-size: 16px; line-height: 1.25; }
+.ap-head small { color: var(--mute); font-size: 13px; }
+.ap-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 4px 6px; }
+.ap-stats div { background: var(--soft); border-radius: 12px; padding: 8px 6px; text-align: center; }
+.ap-stats b { display: block; font-size: 17px; }
+.ap-stats span { font-size: 12px; color: var(--mute); }
+.acct-pop a, .acct-pop button { display: block; width: 100%; text-align: left; padding: 11px 12px; border-radius: 10px; border: 0; background: none;
+  font: inherit; font-size: 15px; color: var(--ink); text-decoration: none; cursor: pointer; }
+.acct-pop a:hover, .acct-pop button:hover { background: var(--soft); }
+.acct-pop .ap-out { color: var(--accent); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; margin-top: 4px; }
 .acct-ava img, .cab-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; z-index: 70; background: var(--ink); color: var(--on-ink);
   border-radius: 14px; padding: 12px 44px 12px 18px; font-size: 15px; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: .2s ease; max-width: calc(100% - 24px); }
@@ -514,8 +541,10 @@ body.kb-open { padding-bottom: 300px; }
 footer .legal { margin-top: 8px; }
 
 @media (max-width: 720px) {
-  .bar nav a.acct { margin-left: 10px; padding: 0 4px; }
-  .acct-t { display: none; }
+  .bar nav a.acct { margin-left: 10px; }
+  .bar nav a.acct.in { padding: 0 3px; }
+  .bar nav a.acct.in .acct-t { display: none; }
+  .bar nav a.acct:not(.in) { padding: 0 12px 0 10px; height: 32px; font-size: 14px; gap: 6px; }
   .auth { padding: 28px 22px; }
   .auth h1 { font-size: 30px; }
   .cab-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -1015,3 +1044,8 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
   body[data-api] .bar nav a.acct { margin-left: 8px; }
 }
 @media (max-width: 374px) { body[data-api] .exsw { display: none; } }
+/* со входом в шапке тесно: соцсети уходят в меню и в шторку уведомлений, переключатель экзамена — только на широких экранах */
+@media (max-width: 1440px) { body[data-api] .bar .soc { display: none; } }
+@media (max-width: 1100px) { body[data-api] .bar nav a.np { display: none; } }
+@media (max-width: 420px) { body[data-api] .exsw { display: none; } }
+.ap-head .cab-ava { background: var(--accent); color: #fff; }
