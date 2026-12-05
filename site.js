@@ -287,12 +287,12 @@
     btn.setAttribute("aria-expanded", open ? "true" : "false");
     btn.textContent = open ? "Скрыть решение" : "Решение";
   }
-  // длинные формулы на телефоне: слегка уменьшаем (до 70%), остальное — прокрутка вбок
+  // длинные формулы на телефоне: уменьшаем (до 60%), остальное — прокрутка вбок
   function fitMath(box) {
     box.querySelectorAll('mjx-container[display="true"]').forEach(function (m) {
       m.style.fontSize = "";
       var cw = m.clientWidth, sw = m.scrollWidth, fs = parseFloat(getComputedStyle(m).fontSize) || 16;
-      if (sw > cw + 2) m.style.fontSize = (fs * Math.max(0.78, cw / sw)).toFixed(2) + "px";
+      if (sw > cw + 2) m.style.fontSize = (fs * Math.max(0.6, cw / sw)).toFixed(2) + "px";
     });
   }
 
