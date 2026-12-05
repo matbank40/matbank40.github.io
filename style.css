@@ -1190,3 +1190,10 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .nb-sol .rad { white-space: nowrap; }
 .nb-sol .ov { border-top: 1.3px solid currentColor; padding: 1px 2px 0 1px; margin-left: 1px; }
 .nb-task .m { white-space: nowrap; font-weight: 600; }
+
+/* решения № 16: таблица долга и график */
+.body .sol table.data tr:first-child td b { color: var(--mute); font-size: 13px; font-weight: 600; }
+.body .sol table.data tr:first-child td { background: var(--soft); }
+.sol-fig { margin: 14px 0 6px; max-width: 560px; }
+.sol-fig svg { display: block; width: 100%; height: auto; }
+.sol-fig figcaption { font-size: 13px; color: var(--mute); margin-top: 4px; }
