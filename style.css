@@ -1200,3 +1200,6 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .sol-circ { max-width: 400px; }
 .sol-circ { margin-left: auto; margin-right: auto; }
 .sol-circ figcaption { text-align: center; }
+.sol-geo { margin-left: auto; margin-right: auto; }
+.sol-flat { margin-left: auto; margin-right: auto; }
+.sol-geo figcaption, .sol-flat figcaption { text-align: center; }
