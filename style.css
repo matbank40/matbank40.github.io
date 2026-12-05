@@ -1197,4 +1197,4 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .sol-fig { margin: 14px 0 6px; max-width: 560px; }
 .sol-fig svg { display: block; width: 100%; height: auto; }
 .sol-fig figcaption { font-size: 13px; color: var(--mute); margin-top: 4px; }
-.sol-circ { max-width: 300px; }
+.sol-circ { max-width: 400px; }
