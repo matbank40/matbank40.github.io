@@ -8,9 +8,15 @@
 
   function showNotice() {
     var nt = document.getElementById("notice");
-    if (!nt || document.getElementById("login") || document.getElementById("cabinet")) return;
+    if (!nt || document.getElementById("login") || document.getElementById("cabinet")) return false;
     var key = "notice-seen", nid = nt.getAttribute("data-id");
-    if (store(key) === nid) return;
+    if (store(key) === nid) return false;
+    var go = nt.querySelector(".notice-go[data-in-url]");
+    if (go) {
+      if (store("mb-token")) { go.href = go.getAttribute("data-in-url"); go.textContent = go.getAttribute("data-in-text"); }
+      else go.href += (go.href.indexOf("?") < 0 ? "?" : "&") + "next=" + encodeURIComponent(location.pathname);
+      store("auth-ask", "1");   // объявление само зовёт создать аккаунт — второе окно не нужно
+    }
     var closeNotice = function () {
       nt.setAttribute("hidden", "");
       document.removeEventListener("keydown", onKey);
@@ -25,6 +31,7 @@
     });
     var ok = nt.querySelector(".notice-ok");
     if (ok) ok.focus();
+    return true;
   }
 
   /* ---------- шапка: если пункты не помещаются, прячем менее важные по очереди ---------- */
@@ -148,7 +155,7 @@
     document.addEventListener("keydown", onKey);
     el.querySelector('[data-a="go"]').focus();
   }
-  var afterTour = function () { showAuthAsk(showNotice); };
+  var afterTour = function () { if (!showNotice()) showAuthAsk(); };
 
   if (store("tour-done") === "1" || navigator.webdriver) afterTour();
   else showTour(afterTour);

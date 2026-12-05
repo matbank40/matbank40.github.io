@@ -1159,3 +1159,34 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .bar.f-sr nav a.nsr span { display: none; }
 .bar.f-ex .exs-full { display: none; } .bar.f-ex .exs-short { display: inline; }
 .bar.f-lt .logo span.lt { display: none; }
+
+/* ---------- объявление об обновлении: картинка-решение сверху ---------- */
+.notice-box.nb-art { max-width: 500px; padding: 0; overflow: hidden auto; max-height: calc(100dvh - 32px); }
+.nb-art .nb-body { padding: 24px 30px 26px; }
+.nb-art .notice-x { background: var(--card); }
+.nb-pic { background: var(--soft); padding: 26px 30px 0; border-bottom: 1px solid var(--line); }
+.nb-sol { background: var(--card); border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0;
+  padding: 16px 18px 14px; font-size: 14px; line-height: 1.5; color: var(--ink2); }
+.nb-task { font-weight: 600; color: var(--ink); display: flex; gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.nb-sol i { font-family: "Times New Roman", Georgia, serif; font-size: 1.12em; }
+.nb-no { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; border-radius: 8px;
+  background: var(--ink); color: var(--card); font-size: 13px; font-weight: 700; }
+.nb-steps { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: st; }
+.nb-steps li { counter-increment: st; position: relative; padding: 5px 0 5px 26px; }
+.nb-steps li::before { content: counter(st); position: absolute; left: 0; top: 6px; width: 18px; height: 18px; border-radius: 50%;
+  border: 1px solid var(--soft2); font-size: 11px; line-height: 16px; text-align: center; color: var(--mute); }
+.nb-steps .m { white-space: nowrap; color: var(--ink); }
+.nb-ans { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-weight: 700; color: var(--ink); }
+.nb-kicker { margin: 0 0 6px !important; font-size: 13.5px !important; color: var(--accent) !important; font-weight: 600; }
+.nb-art h2 { font-size: 25px; margin-right: 0; }
+.nb-lead { font-size: 15.5px !important; color: var(--mute) !important; margin-bottom: 8px !important; }
+.nb-art .notice-list { margin-top: 8px; }
+@media (max-width: 520px) {
+  .nb-pic { padding: 18px 18px 0; }
+  .nb-art .nb-body { padding: 20px 20px 22px; }
+  .nb-steps li:nth-child(3) { display: none; }
+  .nb-art h2 { font-size: 22px; }
+}
+.nb-sol .rad { white-space: nowrap; }
+.nb-sol .ov { border-top: 1.3px solid currentColor; padding: 1px 2px 0 1px; margin-left: 1px; }
+.nb-task .m { white-space: nowrap; font-weight: 600; }
