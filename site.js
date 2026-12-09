@@ -39,13 +39,14 @@
     var bar = document.querySelector(".bar");
     if (!bar) return;
     var brand = bar.querySelector(".brand"), nav = bar.querySelector("nav");
-    var LEVELS = ["f-soc", "f-np", "f-sr", "f-ex", "f-nv", "f-lt"];
+    var LEVELS = ["f-soc", "f-np", "f-sr", "f-ex", "f-nv", "f-lt", "f-xs", "f-sm", "f-th"];
+    // переполнение меряем по факту: правый край бренда не должен заходить на первый видимый элемент меню
     var over = function () {
-      var bw = 0;
-      [].forEach.call(brand.children, function (c) { bw += c.scrollWidth; });
-      bw += 16 * Math.max(0, brand.children.length - 1);
-      var cs = getComputedStyle(bar);
-      return bw + nav.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 20 > bar.clientWidth;
+      var right = 0, left = Infinity;
+      [].forEach.call(brand.children, function (c) { var r = c.getBoundingClientRect(); if (r.width) right = Math.max(right, r.right); });
+      [].forEach.call(nav.children, function (c) { var r = c.getBoundingClientRect(); if (r.width) left = Math.min(left, r.left); });
+      var br = bar.getBoundingClientRect();
+      return right + 10 > left || nav.scrollWidth > nav.clientWidth + 1 || nav.getBoundingClientRect().right > br.right + 1;
     };
     var fit = function () {
       LEVELS.forEach(function (c) { bar.classList.remove(c); });
@@ -161,11 +162,18 @@
   else showTour(afterTour);
 
   /* ---------- своя клавиатура для ответа: на телефонах у системной часто нет минуса ---------- */
-  var TOUCH = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
+  // телефон/планшет: основной указатель — палец, или есть тач и нет наведения (Android с «нестандартным» разрешением, iPad)
+  var TOUCH = !!(window.matchMedia && (matchMedia("(pointer: coarse)").matches ||
+    ((navigator.maxTouchPoints || 0) > 0 && matchMedia("(hover: none)").matches))) ||
+    ((navigator.maxTouchPoints || 0) > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
   var KB = null, kbInput = null;
+  // поле только для чтения: системная клавиатура не открывается ни на iOS, ни на Android,
+  // а наша не зависит от фокуса (на iPhone фокус теряется при нажатии на кнопку — из-за этого клавиатура сворачивалась)
   function prepAnswers(root) {
     if (!TOUCH) return;
-    (root || document).querySelectorAll(".ans").forEach(function (i) { i.setAttribute("inputmode", "none"); });
+    (root || document).querySelectorAll(".ans").forEach(function (i) {
+      i.setAttribute("inputmode", "none"); i.readOnly = true; i.setAttribute("enterkeyhint", "done");
+    });
   }
   prepAnswers();
 
@@ -179,11 +187,18 @@
         (k[3] ? ' aria-label="' + k[3] + '"' : "") + ">" + (k[1] || k[0]) + "</button>";
     }).join("") + "</div>";
     document.body.appendChild(KB);
-    // pointerdown + preventDefault: поле ответа не теряет фокус, системная клавиатура не выскакивает
-    KB.addEventListener("pointerdown", function (e) {
-      var b = e.target.closest("button"); e.preventDefault();
-      if (b) kbPress(b.getAttribute("data-k"));
-    });
+    var last = 0;
+    var press = function (e) {
+      var b = e.target.closest("button");
+      if (e.cancelable) e.preventDefault();
+      if (!b) return;
+      var now = Date.now(); if (now - last < 60) return;   // одно нажатие = одно событие (pointer и touch приходят парой)
+      last = now;
+      kbPress(b.getAttribute("data-k"));
+    };
+    KB.addEventListener("pointerdown", press);
+    KB.addEventListener("touchstart", press, { passive: false });
+    KB.addEventListener("mousedown", function (e) { e.preventDefault(); });
     KB.addEventListener("click", function (e) { e.preventDefault(); });
   }
   function kbShow(input) {
@@ -207,30 +222,20 @@
     var i = kbInput; if (!i) return;
     if (k === "hide") { kbHide(); return; }
     if (k === "go") { check(i.closest(".task")); return; }
-    var v = i.value, a = i.selectionStart == null ? v.length : i.selectionStart, b = i.selectionEnd == null ? v.length : i.selectionEnd;
-    if (k === "back") {
-      if (a === b && a > 0) a -= 1;
-      v = v.slice(0, a) + v.slice(b);
-    } else {
-      v = v.slice(0, a) + k + v.slice(b); a += k.length;
-    }
+    var v = i.value;
+    if (k === "back") v = v.slice(0, -1);
+    else v = v + k;
     i.value = v;
-    try { i.setSelectionRange(a, a); } catch (e) { /* старые браузеры */ }
+    i.scrollLeft = i.scrollWidth;
     var out = i.closest(".task").querySelector(".verdict");
     if (out) { out.textContent = ""; out.className = "verdict"; }
   }
   if (TOUCH) {
-    document.addEventListener("focusin", function (e) {
-      if (e.target.classList && e.target.classList.contains("ans")) kbShow(e.target);
-    });
     document.addEventListener("click", function (e) {
-      if (e.target.classList && e.target.classList.contains("ans") && (!KB || !KB.classList.contains("on"))) kbShow(e.target);
-    });
-    document.addEventListener("focusout", function () {
-      setTimeout(function () {
-        var a = document.activeElement;
-        if (!(a && a.classList && a.classList.contains("ans"))) kbHide();
-      }, 0);
+      var t = e.target;
+      if (t.classList && t.classList.contains("ans")) { prepAnswers(t.parentNode); kbShow(t); return; }
+      // тап мимо поля и мимо клавиатуры — прячем
+      if (KB && KB.classList.contains("on") && !KB.contains(t) && !t.closest(".verdict, .tools")) kbHide();
     });
   }
 
@@ -536,7 +541,7 @@
   // label — что написать слева (номер ЕГЭ или порядковый), withSrc — подпись источника над условием
   function taskHtml(n, t, label, withSrc) {
     var tools = (n.part === 1
-      ? '<input class="ans" type="text" inputmode="' + (TOUCH ? "none" : "decimal") + '" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к заданию ' + n.no + '">' +
+      ? '<input class="ans" type="text" inputmode="' + (TOUCH ? "none\" readonly=\"readonly" : "decimal") + '" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к заданию ' + n.no + '">' +
         '<button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>'
       : "") + '<button class="pill sol-btn" type="button" aria-expanded="false">Решение</button>' +
       '<button class="pill draw-btn" type="button" aria-pressed="false">Черновик</button>' +
@@ -561,8 +566,28 @@
       keys.innerHTML = rows ? "<h2>Ответы</h2><table>" + rows + "</table>" : "";
       keys.hidden = !rows;
     } else { keys.hidden = true; }
-    window.print();
+    imagesReady(list).then(function () { window.print(); });
   }
+  // все картинки загружены и раскодированы (loading="lazy" за экраном в Safari не грузятся — при печати и PDF были пустые места)
+  function imagesReady(root) {
+    var imgs = [].slice.call(root.querySelectorAll("img"));
+    return Promise.all(imgs.map(function (im) {
+      im.loading = "eager";
+      var wait = im.complete && im.naturalWidth ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; setTimeout(r, 8000); });
+      return wait.then(function () { return im.decode ? im.decode().catch(function () {}) : 0; });
+    }));
+  }
+  // картинка → data-URL: html-to-image в Safari иначе часто рисует пустые места вместо рисунков
+  function inlineImages(root) {
+    var imgs = [].slice.call(root.querySelectorAll("img"));
+    return Promise.all(imgs.map(function (im) {
+      if (/^data:/.test(im.src)) return 0;
+      return fetch(im.src).then(function (r) { return r.blob(); }).then(function (b) {
+        return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { im.src = fr.result; ok(); }; fr.onerror = ok; fr.readAsDataURL(b); });
+      }).catch(function () {});
+    })).then(function () { return imagesReady(root); });
+  }
+  var SAFARI = /^((?!chrome|android|crios|fxios|yabrowser).)*safari/i.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
 
   /* ---------- вариант: источник задач, замена и ручной выбор, ссылка ---------- */
   var box = document.getElementById("variant");
@@ -762,13 +787,16 @@
       Promise.all(need).then(function () {
         return window.MathJax && MathJax.typesetPromise ? MathJax.typesetPromise([wrap]).catch(function () {}) : null;
       }).then(function () {
-        var imgs = [].slice.call(wrap.querySelectorAll("img"));
-        return Promise.all(imgs.map(function (im) { im.loading = "eager"; return im.complete ? 0 : new Promise(function (r) { im.onload = im.onerror = r; }); }));
+        return inlineImages(wrap);
       }).then(function () {
         var parts = [].slice.call(wrap.children), shots = [];
+        // iPhone не любит огромные холсты — там чуть меньше разрешение
+        var opt = { pixelRatio: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 2 : 2.4, quality: 0.9, backgroundColor: "#ffffff", cacheBust: false };
         return parts.reduce(function (p, el) {
           return p.then(function () {
-            return htmlToImage.toJpeg(el, { pixelRatio: 2.4, quality: 0.9, backgroundColor: "#ffffff", cacheBust: false }).then(function (u) { shots.push([u, el.offsetWidth, el.offsetHeight]); });
+            // Safari при первой отрисовке пропускает картинки внутри SVG — рисуем дважды, берём второй снимок
+            var first = SAFARI && el.querySelector("img") ? htmlToImage.toJpeg(el, opt).catch(function () {}) : Promise.resolve();
+            return first.then(function () { return htmlToImage.toJpeg(el, opt); }).then(function (u) { shots.push([u, el.offsetWidth, el.offsetHeight]); });
           });
         }, Promise.resolve()).then(function () { return shots; });
       }).then(function (shots) {
@@ -1234,6 +1262,70 @@
     if (mq.addEventListener) mq.addEventListener("change", on);
   }
   sync();
+})();
+
+/* ---------- зимнее оформление: новогодний логотип и редкий снег; выключается в меню ---------- */
+(function () {
+  var now = new Date(), m = now.getMonth() + 1, d = now.getDate();
+  var season = m === 12 || (m === 1 && d <= 20);
+  if (!season) return;
+  var root = document.documentElement, ROOT = document.body.getAttribute("data-root") || "";
+  var get = function () { try { return localStorage.getItem("winter"); } catch (e) { return null; } };
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cv = null, raf = 0, flakes = [];
+  document.querySelectorAll("[data-winter]").forEach(function (b) { b.hidden = false; });
+  function logos(on) {
+    document.querySelectorAll(".logo img").forEach(function (i) {
+      if (!i.getAttribute("data-src0")) i.setAttribute("data-src0", i.getAttribute("src"));
+      i.src = on ? ROOT + "brand/logo-winter-128.png" : i.getAttribute("data-src0");
+    });
+  }
+  function snow(on) {
+    if (!on || calm) { if (cv) { cancelAnimationFrame(raf); cv.remove(); cv = null; } return; }
+    if (cv) return;
+    cv = document.createElement("canvas"); cv.className = "snow"; cv.setAttribute("aria-hidden", "true");
+    document.body.appendChild(cv);
+    var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
+    var size = function () {
+      W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(Math.min(46, W * H / 26000));            // редкий снег: на телефоне ~15 снежинок
+      while (flakes.length < n) flakes.push(mk(true));
+      flakes.length = n;
+    };
+    var mk = function (any) {
+      return { x: Math.random() * W, y: any ? Math.random() * H : -6, r: 1.2 + Math.random() * 2.3,
+        v: 0.25 + Math.random() * 0.55, a: Math.random() * 6.28, s: 0.004 + Math.random() * 0.01, o: 0.35 + Math.random() * 0.45 };
+    };
+    size(); window.addEventListener("resize", size);
+    var last = 0;
+    var tick = function (t) {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden) return;
+      var k = last ? Math.min(3, (t - last) / 16.7) : 1; last = t;
+      ctx.clearRect(0, 0, W, H);
+      var dark = root.getAttribute("data-theme") === "dark";
+      ctx.fillStyle = dark ? "#ffffff" : "#7f99d2";
+      flakes.forEach(function (f, i) {
+        f.y += f.v * k; f.a += f.s * k; f.x += Math.sin(f.a) * 0.35 * k;
+        if (f.y > H + 6) flakes[i] = f = mk(false);
+        ctx.globalAlpha = f.o * (dark ? 0.75 : 0.8);
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      });
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function apply() {
+    var on = get() !== "0";
+    root.classList.toggle("winter", on);
+    logos(on); snow(on);
+    document.querySelectorAll("[data-winter-state]").forEach(function (i) { i.textContent = on ? "вкл" : "выкл"; });
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-winter]")) return;
+    try { localStorage.setItem("winter", get() === "0" ? "1" : "0"); } catch (er) {}
+    apply();
+  });
+  apply();
 })();
 
 /* ---------- уведомления: колокольчик в шапке и шторка сверху ---------- */
