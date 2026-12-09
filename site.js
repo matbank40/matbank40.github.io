@@ -543,18 +543,94 @@
     var tools = (n.part === 1
       ? '<input class="ans" type="text" inputmode="' + (TOUCH ? "none\" readonly=\"readonly" : "decimal") + '" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к заданию ' + n.no + '">' +
         '<button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>'
-      : "") + '<button class="pill sol-btn" type="button" aria-expanded="false">Решение</button>' +
+      : '<button class="pill crit-btn" type="button" aria-expanded="false">Оценить</button>') + '<button class="pill sol-btn" type="button" aria-expanded="false">Решение</button>' +
       '<button class="pill draw-btn" type="button" aria-pressed="false">Черновик</button>' +
       '<button class="report" type="button">Нашли ошибку?</button>';
     var own = t.src && t.src !== "fipi";
     var lab = n.lab || n.no;
     var href = own ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/#t" + esc(t.id);
-    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '" data-no="' + n.no + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
+    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '"' + (t.a2 ? ' data-a2="' + esc(t.a2) + '"' : "") + ' data-no="' + n.no + '" data-part="' + n.part + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
       '<a class="idx" href="' + href + '" title="' + esc(n.title) + " · " + esc(t.lab || "банк ФИПИ: " + t.id) + '">' + esc(label == null ? lab : label) + '</a>' +
       '<div class="body">' + (withSrc ? '<span class="srcl' + (own ? " own" : "") + '">№ ' + lab + " · " + esc(t.lab || "Банк ФИПИ") + "</span>" : "") +
-      t.html + '<div class="tools">' + tools + '</div><div class="sol" hidden>' + (t.sol || "") + '</div></div></article>';
+      t.html + '<div class="tools">' + tools + '</div>' + (n.part === 2 ? '<div class="crit" hidden></div>' : "") + '<div class="sol" hidden>' + (t.sol || "") + '</div></div></article>';
   }
   function typeset(el) { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([el]).catch(function () {}); }
+
+  /* ---------- вторая часть: самопроверка по критериям ФИПИ ---------- */
+  var CRIT = {
+    13: [[2, "Обоснованно получены верные ответы в обоих пунктах."],
+         [1, "Обоснованно получен верный ответ в пункте а) ИЛИ ответы неверны из-за вычислительной ошибки, но все шаги решения обоих пунктов верны."]],
+    14: [[3, "Верно доказан пункт а) и обоснованно получен верный ответ в пункте б)."],
+         [2, "Обоснованно получен верный ответ в пункте б) ИЛИ пункт а) доказан, а в пункте б) ответ неверный из-за арифметической ошибки."],
+         [1, "Верно доказан пункт а) ИЛИ в обоснованном решении пункта б) арифметическая ошибка ИЛИ верный ответ в б) получен с помощью недоказанного утверждения а)."]],
+    15: [[2, "Обоснованно получен верный ответ."],
+         [1, "Ответ отличается от верного только включением/исключением граничных точек ИЛИ неверный ответ из-за вычислительной ошибки при верном ходе решения."]],
+    16: [[2, "Обоснованно получен верный ответ."],
+         [1, "Верно построена математическая модель (описано, как она составлена)."]],
+    17: [[3, "Верно доказан пункт а) и обоснованно получен верный ответ в пункте б)."],
+         [2, "Обоснованно получен верный ответ в пункте б) ИЛИ пункт а) доказан, а в пункте б) ответ неверный из-за арифметической ошибки."],
+         [1, "Верно доказан пункт а) ИЛИ в обоснованном решении пункта б) арифметическая ошибка ИЛИ верный ответ в б) получен с помощью недоказанного утверждения а)."]],
+    18: [[4, "Обоснованно получен верный ответ."],
+         [3, "Верным рассуждением получено множество значений a, отличающееся от верного только включением/исключением граничных точек."],
+         [2, "Верным рассуждением получены все граничные точки искомого множества значений a."],
+         [1, "Верно найдена хотя бы одна граничная точка ИЛИ задача верно сведена к исследованию расположения графиков или корней."]],
+    19: [[4, "Обоснованно получены верные ответы в пунктах а), б) и в)."],
+         [3, "Обоснованно получен верный ответ в пункте в) и хотя бы в одном из пунктов а) или б)."],
+         [2, "Обоснованно получены верные ответы в пунктах а) и б) ИЛИ обоснованно получен верный ответ в пункте в)."],
+         [1, "Обоснованно получен верный ответ хотя бы в одном из пунктов а) или б)."]]
+  };
+  var CRITMAX = { 13: 2, 14: 3, 15: 2, 16: 2, 17: 3, 18: 4, 19: 4 };
+  function balls(k) { return k + (k === 1 ? " балл" : k >= 2 && k <= 4 ? " балла" : " баллов"); }
+  function critPanel(task) {
+    var no = +task.getAttribute("data-no"), list = CRIT[no] || [], box = task.querySelector(".crit"), a2 = decode(task.getAttribute("data-a2") || "");
+    var name = "c" + task.id + Math.random().toString(36).slice(2, 6), cur = task.getAttribute("data-score");
+    var rows = list.concat([[0, "Решение не подходит ни под один из критериев выше."]]);
+    box.innerHTML = '<div class="crit-head">Оценка по критериям ФИПИ</div>' +
+      '<div class="crit-ans">' + (a2 ? "<span>Ответ</span><div>" + a2 + "</div>" : "<span>Ответ</span><div class=\"wait\">к этой задаче ответ появится позже — сверьтесь с решением</div>") + "</div>" +
+      '<p class="crit-tip">Сравните своё решение с ответом и выберите, сколько баллов поставил бы эксперт.</p>' +
+      '<div class="crit-list" role="radiogroup" aria-label="Баллы за задание">' + rows.map(function (r) {
+        return '<label class="crit-row"><input type="radio" name="' + name + '" value="' + r[0] + '"' + (cur === String(r[0]) ? " checked" : "") + '>' +
+          '<b>' + balls(r[0]) + "</b><span>" + r[1] + "</span></label>";
+      }).join("") + "</div>";
+    typeset(box);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".crit-btn"); if (!b) return;
+    var task = b.closest(".task"), box = task.querySelector(".crit");
+    var open = box.hasAttribute("hidden");
+    if (open && !box.innerHTML) critPanel(task);
+    if (open) box.removeAttribute("hidden"); else box.setAttribute("hidden", "");
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("change", function (e) {
+    var r = e.target; if (!r.matches || !r.matches(".crit-row input")) return;
+    var task = r.closest(".task"); task.setAttribute("data-score", r.value);
+    var b = task.querySelector(".crit-btn"); if (b) { b.textContent = balls(+r.value) + " из " + CRITMAX[task.getAttribute("data-no")]; b.classList.add("scored"); }
+    try { task.dispatchEvent(new CustomEvent("mb:score", { bubbles: true, detail: { score: +r.value } })); } catch (er) {}
+  });
+
+  /* ---------- баллы за вариант: первичные и тестовые ---------- */
+  var SCALE = [0, 6, 11, 17, 22, 27, 34, 40, 46, 52, 58, 64, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 95, 96, 97, 98, 99, 100, 100, 100];
+  function scoreVariant(list, test) {
+    var p1 = 0, p1n = 0, p1max = 0, p2 = 0, p2max = 0, left = [], wrong = [];
+    list.querySelectorAll(".task").forEach(function (t) {
+      var no = +t.getAttribute("data-no"), part = +t.getAttribute("data-part");
+      if (part === 1) {
+        p1max += 1;
+        var right = decode(t.getAttribute("data-a")), v = (t.querySelector(".ans") || {}).value || "";
+        if (v.trim()) p1n += 1;
+        if (right && v.trim() && same(v, right)) p1 += 1; else wrong.push(t.querySelector(".idx").textContent.trim());
+      } else {
+        p2max += CRITMAX[no] || 0;
+        var sc = t.getAttribute("data-score");
+        if (sc == null) left.push(no); else p2 += +sc;
+      }
+    });
+    var prim = p1 + (test ? 0 : p2), max = p1max + p2max;
+    return { p1: p1, p1max: p1max, p1n: p1n, p2: p2, p2max: p2max, left: left, wrong: wrong, prim: prim, max: max,
+      test: SCALE[Math.min(prim, SCALE.length - 1)] };
+  }
+
   // таблица ответов в конец распечатки
   function printWithKeys(list, keys, withAns) {
     if (withAns) {
@@ -826,6 +902,23 @@
       }).catch(function () { wrap.remove(); done("не получилось — попробуйте «Распечатать» → «Сохранить как PDF»"); });
     };
     document.getElementById("vdl").addEventListener("click", download);
+    // итог варианта: первичные и тестовые баллы
+    var $out = document.getElementById("vresOut");
+    document.getElementById("vscore").addEventListener("click", function () {
+      var kt = box.classList.contains("vtest-on"), r = scoreVariant(box, kt);
+      var html = '<div class="vres-big"><div><b>' + r.prim + "</b><span>из " + (kt ? r.p1max : r.max) + " первичных</span></div>" +
+        (kt ? "" : '<div class="vres-t"><b>' + r.test + "</b><span>тестовых баллов</span></div>") + "</div>";
+      html += '<div class="vres-rows"><div class="vres-row"><span>Часть 1</span><b>' + r.p1 + " из " + r.p1max + "</b>" +
+        (r.p1n < r.p1max ? "<i>без ответа: " + (r.p1max - r.p1n) + "</i>" : "") + "</div>";
+      if (kt) html += '<div class="vres-row"><span>Часть 2</span><b>—</b><i>проверит учитель</i></div>';
+      else html += '<div class="vres-row"><span>Часть 2</span><b>' + r.p2 + " из " + r.p2max + "</b>" +
+        (r.left.length ? "<i>не оценены: № " + r.left.join(", ") + "</i>" : "") + "</div>";
+      html += "</div>";
+      if (!kt && r.wrong.length && r.p1n) html += '<p class="vres-note">Неверно или без ответа в первой части: № ' + r.wrong.join(", ") + ".</p>";
+      if (!kt && r.left.length) html += '<p class="vres-note">Чтобы учесть вторую часть, нажмите «Оценить» у задач № ' + r.left.join(", ") + " и выберите баллы.</p>";
+      $out.innerHTML = html;
+      $out.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
     document.getElementById("vprint").addEventListener("click", function () {
       printWithKeys(box, document.getElementById("vkeys"), document.getElementById("vanswers").checked);
     });
