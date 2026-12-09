@@ -1357,7 +1357,7 @@
   sync();
 })();
 
-/* ---------- зимнее оформление: новогодний логотип и редкий снег; выключается в меню ---------- */
+/* ---------- зимнее оформление: новогодняя шапка с гирляндой, логотип и снежинки; выключается в меню ---------- */
 (function () {
   var now = new Date(), m = now.getMonth() + 1, d = now.getDate();
   var season = m === 12 || (m === 1 && d <= 20);
@@ -1365,7 +1365,7 @@
   var root = document.documentElement, ROOT = document.body.getAttribute("data-root") || "";
   var get = function () { try { return localStorage.getItem("winter"); } catch (e) { return null; } };
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var cv = null, raf = 0, flakes = [];
+  var cv = null, raf = 0, flakes = [], sprites = {};
   document.querySelectorAll("[data-winter]").forEach(function (b) { b.hidden = false; });
   function logos(on) {
     document.querySelectorAll(".logo img").forEach(function (i) {
@@ -1373,21 +1373,55 @@
       i.src = on ? ROOT + "brand/logo-winter-128.png" : i.getAttribute("data-src0");
     });
   }
+  // гирлянда под шапкой: провод волной и лампочки
+  function garland(on) {
+    var bar = document.querySelector("header.bar"); if (!bar) return;
+    var g = bar.querySelector(".garland");
+    if (!on) { if (g) g.remove(); return; }
+    if (g) return;
+    g = document.createElement("div"); g.className = "garland"; g.setAttribute("aria-hidden", "true");
+    var W = 1200, n = 30, step = W / n, path = "M0 4", bulbs = "";
+    var cols = ["#e3000f", "#f5b300", "#1f9d55", "#2b6fff"];
+    for (var i = 0; i < n; i++) {
+      var x0 = i * step, xm = x0 + step / 2, x1 = x0 + step;
+      path += " Q" + xm.toFixed(1) + " 13 " + x1.toFixed(1) + " 4";
+      bulbs += '<g class="gb gb' + (i % 4) + '" style="animation-delay:' + ((i * 0.37) % 2.4).toFixed(2) + 's"><rect x="' + (xm - 1.6).toFixed(1) +
+        '" y="7.5" width="3.2" height="3" rx=".6" fill="#8a8f99"/><ellipse cx="' + xm.toFixed(1) + '" cy="14.2" rx="3.4" ry="4.6" fill="' + cols[i % 4] + '"/></g>';
+    }
+    g.innerHTML = '<svg viewBox="0 0 ' + W + ' 20" preserveAspectRatio="none"><path d="' + path + '" fill="none" stroke="#5b616c" stroke-width="1.2"/>' + bulbs + "</svg>";
+    bar.appendChild(g);
+  }
+  // снежинка: шесть лучей с веточками, рисуется один раз в нужном размере и цвете
+  function sprite(r, col) {
+    var k = r + col; if (sprites[k]) return sprites[k];
+    var c = document.createElement("canvas"), dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(r * 2 + 4);
+    c.width = c.height = S * dpr;
+    var x = c.getContext("2d"); x.scale(dpr, dpr); x.translate(S / 2, S / 2);
+    x.strokeStyle = col; x.lineCap = "round"; x.lineWidth = Math.max(1, r / 7);
+    for (var i = 0; i < 6; i++) {
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r);
+      var b1 = -r * 0.55, b2 = -r * 0.8, w = r * 0.28;
+      x.moveTo(0, b1); x.lineTo(-w, b1 - w); x.moveTo(0, b1); x.lineTo(w, b1 - w);
+      x.moveTo(0, b2); x.lineTo(-w * 0.6, b2 - w * 0.6); x.moveTo(0, b2); x.lineTo(w * 0.6, b2 - w * 0.6);
+      x.stroke(); x.rotate(Math.PI / 3);
+    }
+    sprites[k] = c; return c;
+  }
   function snow(on) {
-    if (!on || calm) { if (cv) { cancelAnimationFrame(raf); cv.remove(); cv = null; } return; }
+    if (!on) { if (cv) { cancelAnimationFrame(raf); cv.remove(); cv = null; flakes = []; } return; }
     if (cv) return;
     cv = document.createElement("canvas"); cv.className = "snow"; cv.setAttribute("aria-hidden", "true");
     document.body.appendChild(cv);
     var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
+    var mk = function (any) {
+      return { x: Math.random() * W, y: any ? Math.random() * H : -20, r: 4 + Math.random() * 7, v: (0.35 + Math.random() * 0.6) * (calm ? 0.35 : 1),
+        a: Math.random() * 6.28, s: 0.004 + Math.random() * 0.008, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.01, o: 0.55 + Math.random() * 0.4 };
+    };
     var size = function () {
       W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var n = Math.round(Math.min(46, W * H / 26000));            // редкий снег: на телефоне ~15 снежинок
+      var n = Math.round(Math.min(38, W * H / 34000));          // немного снежинок: на телефоне ~12
       while (flakes.length < n) flakes.push(mk(true));
       flakes.length = n;
-    };
-    var mk = function (any) {
-      return { x: Math.random() * W, y: any ? Math.random() * H : -6, r: 1.2 + Math.random() * 2.3,
-        v: 0.25 + Math.random() * 0.55, a: Math.random() * 6.28, s: 0.004 + Math.random() * 0.01, o: 0.35 + Math.random() * 0.45 };
     };
     size(); window.addEventListener("resize", size);
     var last = 0;
@@ -1396,13 +1430,13 @@
       if (document.hidden) return;
       var k = last ? Math.min(3, (t - last) / 16.7) : 1; last = t;
       ctx.clearRect(0, 0, W, H);
-      var dark = root.getAttribute("data-theme") === "dark";
-      ctx.fillStyle = dark ? "#ffffff" : "#7f99d2";
+      var dark = root.getAttribute("data-theme") === "dark", col = dark ? "#e9f0ff" : "#7d9bd6";
       flakes.forEach(function (f, i) {
-        f.y += f.v * k; f.a += f.s * k; f.x += Math.sin(f.a) * 0.35 * k;
-        if (f.y > H + 6) flakes[i] = f = mk(false);
-        ctx.globalAlpha = f.o * (dark ? 0.75 : 0.8);
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+        f.y += f.v * k; f.a += f.s * k; f.x += Math.sin(f.a) * 0.4 * k; f.rot += f.vr * k;
+        if (f.y > H + 20) flakes[i] = f = mk(false);
+        var sp = sprite(Math.round(f.r), col), sz = sp.width / dpr;
+        ctx.globalAlpha = f.o * (dark ? 0.8 : 0.85);
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.drawImage(sp, -sz / 2, -sz / 2, sz, sz); ctx.restore();
       });
     };
     raf = requestAnimationFrame(tick);
@@ -1410,7 +1444,7 @@
   function apply() {
     var on = get() !== "0";
     root.classList.toggle("winter", on);
-    logos(on); snow(on);
+    logos(on); garland(on); snow(on);
     document.querySelectorAll("[data-winter-state]").forEach(function (i) { i.textContent = on ? "вкл" : "выкл"; });
   }
   document.addEventListener("click", function (e) {

@@ -1262,3 +1262,15 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .vres-note { font-size: 14.5px; color: var(--ink2); margin: 12px 0 0; }
 @media (max-width: 640px) { .vres { padding: 20px; } .vres-top { flex-direction: column; align-items: stretch; } .vres-big b { font-size: 40px; } }
 @media print { .vres, .crit, .crit-btn { display: none !important; } }
+
+/* ---------- новогодняя шапка: глубокий синий, гирлянда снизу ---------- */
+html.winter header.bar { background: #15305e; }
+html.winter[data-theme="dark"] header.bar { background: #102445; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+html.winter header.bar nav a.hot { background: #e3000f; }
+.garland { position: absolute; left: 18px; right: 18px; bottom: -13px; height: 20px; pointer-events: none; z-index: 1; }
+.garland svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gb { animation: gb-blink 2.4s ease-in-out infinite; }
+@keyframes gb-blink { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .gb { animation: none; } }
+@media print { .garland { display: none !important; } }
+html.winter .exsw summary { background: rgba(255,255,255,.14); }
