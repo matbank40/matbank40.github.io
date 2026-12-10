@@ -1330,6 +1330,23 @@ html[data-theme="dark"] .plus-hero-pic img { background: #fff; border-radius: 14
   .plus-hero-txt { padding: 28px 24px 4px; } .plus-hero-pic { padding: 8px 24px 20px; max-width: 460px; } }
 @media (max-width: 720px) { .plus-hero h1 { font-size: 32px; }
   .plus-grid, .plus-tariffs { grid-template-columns: 1fr; } .plus-f, .plus-t, .plus-how { padding: 22px; } }
+.plus-free { margin-top: 16px; padding: 22px 28px; display: flex; gap: 18px; align-items: center; background: var(--plus-soft); box-shadow: var(--shadow), inset 0 0 0 1.5px var(--plus-line); }
+.plus-free .plus-ic { margin: 0; flex: none; }
+.plus-free h2 { margin: 0 0 4px; font-size: 19px; }
+.plus-free p { margin: 0; color: var(--ink2); font-size: 15.5px; }
+/* приглашения */
+.ref-lead { margin: 0 0 16px; color: var(--ink2); }
+.ref-link { display: flex; gap: 10px; flex-wrap: wrap; }
+.ref-link input { flex: 1 1 260px; min-width: 0; font: 600 15.5px/1 "Inter", sans-serif; color: var(--ink); background: var(--soft); border: 0; border-radius: 999px; padding: 13px 20px; }
+.ref-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 6px; }
+.ref-stats div { background: var(--soft); border-radius: 14px; padding: 14px 18px; }
+.ref-stats b { display: block; font-size: 30px; letter-spacing: -.02em; line-height: 1.1; }
+.ref-stats span { font-size: 13.5px; color: var(--mute); }
+.ref-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.ref-list li { display: flex; gap: 14px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.ref-list span { color: var(--mute); font-size: 14px; }
+.ref-list i { margin-left: auto; font-style: normal; font-size: 14px; color: var(--plus); font-weight: 600; }
+@media (max-width: 640px) { .ref-stats { gap: 8px; } .ref-stats div { padding: 10px 12px; } .ref-stats b { font-size: 24px; } .ref-stats span { font-size: 12.5px; line-height: 1.35; display: block; } .ref-link .btn { flex: 1; text-align: center; } .plus-free { flex-direction: column; align-items: flex-start; } }
 .doc-req { border-collapse: collapse; margin: 8px 0 18px; font-size: 15.5px; }
 .doc-req th { text-align: left; font-weight: 600; padding: 8px 24px 8px 0; color: var(--mute); vertical-align: top; }
 .doc-req td { padding: 8px 0; }

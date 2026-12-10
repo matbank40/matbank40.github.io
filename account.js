@@ -41,6 +41,24 @@
       });
   }
 
+  /* ---------- пригласительная ссылка: ?r=код ---------- */
+  (function () {
+    var m = /[?&]r=([a-z0-9]{4,12})(?:&|$)/i.exec(location.search);
+    if (!m) return;
+    var code = m[1].toLowerCase();
+    if (!token()) {
+      ls("mb-ref", JSON.stringify({ c: code, t: Date.now() }));
+      api("/api/ref/visit", { method: "POST", body: { code: code } }).catch(function () {});
+    }
+    try {
+      var q = new URLSearchParams(location.search); q.delete("r");
+      history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    } catch (e) {}
+  })();
+  function refCode() {
+    try { var r = JSON.parse(ls("mb-ref") || "null"); return r && Date.now() - r.t < 30 * 864e5 ? r.c : ""; } catch (e) { return ""; }
+  }
+
   /* ---------- кнопка в шапке ---------- */
   function initials(u) { return ((u && u.name) || "?").trim().charAt(0).toUpperCase() || "?"; }
   function paintHeader() {
@@ -81,6 +99,7 @@
       '<a role="menuitem" href="' + ROOT + 'kabinet/">Личный кабинет</a>' +
       '<a role="menuitem" href="' + ROOT + 'kabinet/#cabMist">Работа над ошибками</a>' +
       '<a role="menuitem" href="' + ROOT + 'plus/">' + (u.plus ? "matbank Plus · активен" : "matbank Plus") + '</a>' +
+      '<a role="menuitem" href="' + ROOT + 'kabinet/#ref">Пригласить друзей</a>' +
       (u.admin ? '<a role="menuitem" href="' + ROOT + 'admin/">Админ-панель</a>' : "") +
       '<button role="menuitem" type="button" class="ap-out">Выйти</button>';
     document.body.appendChild(pop);
@@ -213,6 +232,8 @@
     setTimeout(function () { t.remove(); }, 9000);
   }
 
+  if (ss("mb-flash")) { var fl = ss("mb-flash"); ss("mb-flash", null); setTimeout(function () { toast(fl); }, 400); }
+
   /* ---------- страница входа и регистрации ---------- */
   var login = document.getElementById("login");
   if (login) {
@@ -285,11 +306,14 @@
 
     var done = function (j) {
       setUser(j.token, j.user);
+      ls("mb-ref", null);
+      if (j.ref) ss("mb-flash", "Вы пришли по приглашению друга — дарим <b>" + j.ref.days + " дней matbank Plus</b>. <a href=\"" + ROOT + "kabinet/\">Открыть кабинет</a>");
       var n = nextUrl(); ss("mb-next", null);
       location.replace(n);
     };
     var finish = function (p, body) {
       body.consent = true;
+      if (refCode()) body.ref = refCode();
       say("Входим…");
       return api("/api/auth/" + p, { method: "POST", body: body }).then(done)
         .catch(function (err) { say(err.message, true); });
@@ -510,8 +534,40 @@
       document.getElementById("cabSince").textContent = "Вход через " + (PROV[u.provider] || u.provider) +
         " · с " + d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
       ls("mb-user", JSON.stringify(u)); paintHeader();
-      loadPlus(u);
+      loadPlus(u); loadRef();
     }).catch(function () {});
+
+    /* ---------- приглашения ---------- */
+    var refBox = document.getElementById("cabRef");
+    var dni = function (k) { var m = k % 10, h = k % 100; return k + (m === 1 && h !== 11 ? " день" : m >= 2 && m <= 4 && (h < 12 || h > 14) ? " дня" : " дней"); };
+    var loadRef = function () {
+      if (!refBox) return;
+      api("/api/ref").then(function (r) {
+        var rr = r.rules;
+        var list = r.recent.length ? '<ul class="ref-list">' + r.recent.map(function (x) {
+          return "<li><b>" + esc(x.name) + "</b><span>" + esc(dateRu(x.at)) + "</span><i>" + (x.paid ? "+" + dni(rr.days) + " Plus" : "лимит дня — без бонуса") + "</i></li>";
+        }).join("") + "</ul>" : '<p class="cab-note">Пока никто не пришёл. Отправьте ссылку однокласснику или в чат класса.</p>';
+        refBox.innerHTML = '<section class="card cab-sec ref-sec" id="ref"><h2>Пригласить друзей</h2>' +
+          '<p class="ref-lead">Друг заходит по вашей ссылке и входит через Яндекс ID — вы получаете <b>' + dni(rr.days) + ' matbank Plus</b>, а он — <b>' + dni(rr.new_days) + "</b> в подарок.</p>" +
+          '<div class="ref-link"><input id="refUrl" readonly value="' + esc(r.link) + '" aria-label="Ваша ссылка">' +
+          '<button class="btn plus" type="button" id="refCopy">Скопировать</button>' +
+          (navigator.share ? '<button class="btn ghost" type="button" id="refShare">Поделиться</button>' : "") + "</div>" +
+          '<div class="ref-stats"><div><b>' + r.visits + "</b><span>перешли по ссылке</span></div><div><b>" + r.invited +
+          "</b><span>зарегистрировались через Яндекс</span></div><div><b>" + r.days + "</b><span>дней Plus получено</span></div></div>" +
+          list +
+          '<p class="cab-note">Засчитываются только новые аккаунты через Яндекс ID: регистрация по почте не считается. За сутки — до ' + rr.cap + " бонусов. Ссылка действует 30 дней с момента перехода.</p></section>";
+        var inp = document.getElementById("refUrl");
+        inp.addEventListener("focus", function () { inp.select(); });
+        document.getElementById("refCopy").onclick = function () {
+          var b = this, ok = function () { b.textContent = "Скопировано"; setTimeout(function () { b.textContent = "Скопировать"; }, 1800); };
+          if (navigator.clipboard) navigator.clipboard.writeText(r.link).then(ok, function () { inp.select(); document.execCommand("copy"); ok(); });
+          else { inp.select(); document.execCommand("copy"); ok(); }
+        };
+        var sh = document.getElementById("refShare");
+        if (sh) sh.onclick = function () { navigator.share({ title: "matbank — банк задач ЕГЭ", text: "Решаю ЕГЭ по математике на matbank — заходи по ссылке, получишь " + dni(rr.new_days) + " Plus в подарок:", url: r.link }).catch(function () {}); };
+        if (location.hash === "#ref") document.getElementById("ref").scrollIntoView();
+      }).catch(function () {});
+    };
 
     /* ---------- matbank Plus в кабинете ---------- */
     var plusBox = document.getElementById("cabPlus");
@@ -726,7 +782,7 @@
       var u = s.users, a = s.attempts;
       sub.textContent = "Данные на " + dt(s.now) + " (время московское)";
       var tiles = [[u.total, "аккаунтов"], [u.day, "заходили за сутки"], [u.week, "за неделю"], [u.month, "за месяц"],
-        [a.day, "ответов за сутки"], [a.total, "ответов всего"], [u.plus, "с Plus"]];
+        [a.day, "ответов за сутки"], [a.total, "ответов всего"], [u.plus, "с Plus"], [u.ref || 0, "по приглашению"]];
       var maxH = Math.max.apply(null, s.hours.concat([1])), peak = s.hours.indexOf(Math.max.apply(null, s.hours));
       var maxD = 1; s.days.forEach(function (d) { maxD = Math.max(maxD, d.n); });
       var html = '<section class="adm-tiles">' + tiles.map(function (t) { return '<div class="card cab-tile"><b>' + num(t[0]) + "</b><span>" + t[1] + "</span></div>"; }).join("") + "</section>";
