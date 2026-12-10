@@ -1302,6 +1302,41 @@ html.winter .exsw summary { background: rgba(255,255,255,.14); }
 .plus-ic .f { fill: var(--accent); stroke-width: 1.2; }
 .plus-msg { min-height: 0; margin: 12px 4px 0; font-size: 15px; color: var(--ink2); }
 .plus-legal { margin: 18px 0 0; font-size: 13.5px; color: var(--mute); }
+/* Plus: работа над ошибками, кнопка «Трудная» */
+.plus-clear { margin: 6px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--plus-soft); color: var(--plus-ink); font-weight: 600; font-size: 15px; }
+.plus-fixed { margin-top: 14px; }
+.plus-fixed summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--mute); padding: 6px 0; }
+.mist-a .mk { display: inline-block; font-weight: 700; color: var(--plus); margin-right: 4px; }
+.hard-btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+.hard-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hard-btn[aria-pressed="true"] { background: var(--plus); border-color: var(--plus); color: #fff; }
+.hard-btn[aria-pressed="true"] svg { fill: #fff; }
+.hard-btn.in-list { border-color: var(--plus-line); color: var(--plus); background: var(--plus-soft); }
+.hard-btn:disabled { opacity: .6; }
+/* меню аккаунта и шторка: Plus */
+.mi { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.mi .r { stroke: var(--accent); }
+.acct-pop a, .acct-pop button { display: flex !important; align-items: center; gap: 11px; }
+.acct-pop a em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 1px 7px; }
+.acct-pop a em:empty { display: none; }
+.acct-pop .ap-out .mi { opacity: 1; }
+.acct-pop a.ap-plus { margin: 2px 0 6px; padding: 11px 12px; background: var(--plus-soft); box-shadow: inset 0 0 0 1.5px var(--plus-line); border-radius: 12px; }
+.acct-pop a.ap-plus:hover { background: var(--plus-soft); box-shadow: inset 0 0 0 1.5px var(--plus); }
+.ap-plus .plus-badge, .dr-plus .plus-badge { width: 32px; height: 32px; }
+.ap-plus span, .dr-plus span { display: grid; line-height: 1.25; }
+.ap-plus b { font-size: 15px; color: var(--ink); }
+.ap-plus small { font-size: 12.5px; color: var(--plus); font-weight: 600; }
+.ap-plus i, .dr-plus i { margin-left: auto; font-style: normal; font-size: 12.5px; font-weight: 700; color: #fff; background: var(--plus); border-radius: 999px; padding: 5px 11px; }
+.acct-pop.is-plus .ap-head .cab-ava, .dr-acct.is-plus .dr-user .cab-ava { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--plus); }
+.dr-acct.is-plus .dr-user .cab-ava { box-shadow: 0 0 0 2px var(--bar), 0 0 0 4px var(--plus); }
+.ap-head .plus-chip { height: 19px; font-size: 11px; padding: 0 7px 0 6px; vertical-align: 2px; margin-left: 4px; }
+.dr-links a { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.dr-links .mi { opacity: .85; } .dr-links .mi .r { stroke: #ff6b74; }
+.dr-links a.dr-plus { grid-column: 1 / -1; justify-content: flex-start; gap: 12px; text-align: left; padding: 12px 14px; background: var(--plus); color: #fff; }
+.dr-links a.dr-plus:hover { background: #1a6dff; }
+.dr-plus .plus-badge rect { fill: #fff; } .dr-plus .plus-badge path { fill: var(--plus); }
+.dr-plus b { font-size: 15px; } .dr-plus small { font-size: 12.5px; opacity: .85; font-weight: 500; }
+.dr-plus i { background: #fff; color: var(--plus); }
 /* приглашения */
 .ref-lead { margin: 0 0 16px; color: var(--ink2); }
 .ref-prog { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; flex-wrap: wrap; }

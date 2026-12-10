@@ -87,21 +87,41 @@
     var p0 = pop; pop = null;
     setTimeout(function () { p0.remove(); }, 180);
   }
+  var IC = {
+    cab: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.8-3.6 3.8-5.8 7.5-5.8s6.7 2.2 7.5 5.8"/>',
+    mist: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 16h7"/><ellipse cx="12" cy="12" rx="6.2" ry="2.4" class="r"/>',
+    ref: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.5-3.2 2.8-5.2 5.5-5.2s5 2 5.5 5.2"/><path d="M18 7v6M15 10h6" class="r"/>',
+    adm: '<path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+    out: '<path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12h9m-3-3.5 3.5 3.5-3.5 3.5"/>'
+  };
+  function ic(k) { return '<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + "</svg>"; }
+  var BADGE = '<svg class="plus-badge" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M13.6 7.5h4.8v6.1h6.1v4.8h-6.1v6.1h-4.8v-6.1H7.5v-4.8h6.1z"/></svg>';
+  function plusLine(u) {
+    if (!u.plus) return "200 ₽ навсегда или 4 друга";
+    if (u.plus_forever) return "подключён навсегда";
+    if (u.plus_until * 1000 > Date.now()) return "подключён до " + new Date(u.plus_until * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+    return "включён для администратора";
+  }
+  function plusCard(u, cls) {
+    return '<a class="' + cls + (u.plus ? " on" : "") + '" href="' + ROOT + (u.plus ? "kabinet/#cabPlus" : "plus/") + '">' + BADGE +
+      "<span><b>matbank Plus</b><small>" + esc(plusLine(u)) + "</small></span>" + (u.plus ? "" : "<i>Открыть</i>") + "</a>";
+  }
+
   function openPop(a) {
     var u = me(); if (!u) return;
     pop = document.createElement("div");
-    pop.className = "acct-pop"; pop.setAttribute("role", "menu");
+    pop.className = "acct-pop" + (u.plus ? " is-plus" : ""); pop.setAttribute("role", "menu");
     var exk = EXAM === "hub" ? "ege" : EXAM;
     pop.innerHTML =
       '<div class="ap-head"><span class="cab-ava">' + (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" referrerpolicy="no-referrer">' : esc(initials(u))) + '</span>' +
-      '<div><b>' + esc(u.name || "Ученик") + '</b><small>' + esc(u.provider === "vk" ? "VK ID" : u.provider === "yandex" ? "Яндекс ID" : u.provider === "email" ? "вход по почте" : "аккаунт") + '</small></div></div>' +
+      '<div><b>' + esc(u.name || "Ученик") + (u.plus ? ' <span class="plus-chip">Plus</span>' : "") + '</b><small>' + esc(u.provider === "vk" ? "VK ID" : u.provider === "yandex" ? "Яндекс ID" : u.provider === "email" ? "вход по почте" : "аккаунт") + '</small></div></div>' +
       '<div class="ap-stats" id="apStats"><div><b>—</b><span>решено</span></div><div><b>—</b><span>верно</span></div><div><b>—</b><span>ошибок</span></div></div>' +
-      '<a role="menuitem" href="' + ROOT + 'kabinet/">Личный кабинет</a>' +
-      '<a role="menuitem" href="' + ROOT + 'kabinet/#cabMist">Работа над ошибками</a>' +
-      '<a role="menuitem" href="' + ROOT + 'plus/">' + (u.plus ? "matbank Plus · активен" : "matbank Plus") + '</a>' +
-      '<a role="menuitem" href="' + ROOT + 'kabinet/#ref">Пригласить друзей</a>' +
-      (u.admin ? '<a role="menuitem" href="' + ROOT + 'admin/">Админ-панель</a>' : "") +
-      '<button role="menuitem" type="button" class="ap-out">Выйти</button>';
+      plusCard(u, "ap-plus") +
+      '<a role="menuitem" href="' + ROOT + 'kabinet/">' + ic("cab") + "Личный кабинет</a>" +
+      '<a role="menuitem" href="' + ROOT + (u.plus ? "kabinet/#cabPlus" : "kabinet/#cabMist") + '">' + ic("mist") + 'Работа над ошибками<em id="apMist"></em></a>' +
+      '<a role="menuitem" href="' + ROOT + 'kabinet/#ref">' + ic("ref") + "Пригласить друзей</a>" +
+      (u.admin ? '<a role="menuitem" href="' + ROOT + 'admin/">' + ic("adm") + "Админ-панель</a>" : "") +
+      '<button role="menuitem" type="button" class="ap-out">' + ic("out") + "Выйти</button>";
     document.body.appendChild(pop);
     var r = a.getBoundingClientRect();
     pop.style.top = (r.bottom + 10) + "px";
@@ -116,6 +136,11 @@
       var tt = st.total, el = document.getElementById("apStats"); if (!el) return;
       var v = [tt.solved, (tt.tries ? Math.round(100 * tt.good / tt.tries) : 0) + "%", st.mistakes ? st.mistakes.length : 0];
       el.querySelectorAll("b").forEach(function (b, i) { b.textContent = v[i]; });
+      var am = document.getElementById("apMist"); if (am && v[2] && !u.plus) am.textContent = v[2];
+      if (u.plus) api("/api/plus/marks?exam=" + exk).then(function (j) {   // у Plus «ошибки» — задачи в работе над ошибками
+        var n = (j.open || []).length, b3 = el.querySelectorAll("b")[2], am2 = document.getElementById("apMist");
+        if (b3) b3.textContent = n; if (am2) am2.textContent = n || "";
+      }).catch(function () {});
     }).catch(function () {});
   }
   document.addEventListener("click", function (e) {
@@ -139,7 +164,9 @@
     dra.classList.add("in");
     dra.innerHTML = '<div class="dr-user"><span class="cab-ava">' + (u0.avatar ? '<img src="' + esc(u0.avatar) + '" alt="" referrerpolicy="no-referrer">' : esc(initials(u0))) +
       '</span><div><b>' + esc(u0.name || "Ученик") + '</b><small id="drStat">' + (exk === "oge" ? "ОГЭ" : "ЕГЭ") + ' · загружаю…</small></div></div>' +
-      '<div class="dr-links"><a href="' + ROOT + 'kabinet/">Личный кабинет</a><a href="' + ROOT + 'kabinet/#cabMist">Работа над ошибками</a></div>';
+      '<div class="dr-links"><a href="' + ROOT + 'kabinet/">' + ic("cab") + 'Личный кабинет</a><a href="' + ROOT + (u0.plus ? "kabinet/#cabPlus" : "kabinet/#cabMist") + '">' + ic("mist") + "Работа над ошибками</a>" +
+      plusCard(u0, "dr-plus") + "</div>";
+    if (u0.plus) dra.classList.add("is-plus");
     api("/api/stats?exam=" + exk).then(function (s) {
       var tt = s.total, el = document.getElementById("drStat");
       if (el) el.textContent = (exk === "oge" ? "ОГЭ" : "ЕГЭ") + " · решено " + tt.solved + " · верно " + (tt.tries ? Math.round(100 * tt.good / tt.tries) : 0) + "%" +
@@ -164,10 +191,66 @@
     }
     var no = +art.getAttribute("data-no");
     if (!no) return;
-    api("/api/attempt", { method: "POST", body: { exam: EXAM, no: no, task_id: art.id.replace(/^t/, ""), ok: e.detail.ok,
+    var tid = art.id.replace(/^t/, ""), retry = ss("mb-retry") === tid;
+    if (retry) ss("mb-retry", null);   // «Решить заново»: засчитывается только первый ответ
+    api("/api/attempt", { method: "POST", body: { exam: EXAM, no: no, task_id: tid, ok: e.detail.ok, retry: retry,
       answer: e.detail.answer, src: art.getAttribute("data-src") || "fipi" } })
       .then(function () { mark(art, e.detail.ok); }).catch(function () {});
   });
+
+  // «Решить заново» из работы над ошибками: первый ответ на эту задачу — новый подход
+  document.addEventListener("click", function (e) {
+    var m = e.target.closest && e.target.closest("a.mist[data-id]");
+    if (m) ss("mb-retry", m.getAttribute("data-id"));
+  });
+
+  // Plus: кнопка «Трудная» — ученик сам добавляет задачу в работу над ошибками
+  var marks = null;
+  var FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4.5M6 5h10.5l-2 4 2 4H6"/></svg>';
+  function hardBtns(root) {
+    if (!marks) return;
+    root.querySelectorAll("article.task[data-no]").forEach(function (a) {
+      var tools = a.querySelector(".tools"); if (!tools) return;
+      var b = tools.querySelector(".hard-btn"), id = a.id.replace(/^t/, "");
+      if (!b) {
+        b = document.createElement("button"); b.type = "button"; b.className = "pill hard-btn";
+        b.title = "Добавить задачу в работу над ошибками matbank Plus";
+        var rep = tools.querySelector(".report"); tools.insertBefore(b, rep);
+      }
+      var on = marks.marked.indexOf(id) >= 0, open = marks.open.indexOf(id) >= 0;
+      var st = on ? "on" : open ? "open" : "off";
+      if (b.getAttribute("data-st") === st) return;   // без лишних изменений DOM — иначе наблюдатель зациклится
+      b.setAttribute("data-st", st);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.classList.toggle("in-list", open && !on);
+      b.innerHTML = FLAG + (on ? "Трудная" : open ? "В работе над ошибками" : "Отметить трудной");
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".hard-btn"); if (!b || !marks) return;
+    var a = b.closest("article.task"), id = a.id.replace(/^t/, ""), on = b.getAttribute("aria-pressed") !== "true";
+    b.disabled = true;
+    api("/api/mark", { method: "POST", body: { exam: EXAM, no: +a.getAttribute("data-no"), task_id: id, src: a.getAttribute("data-src") || "fipi", on: on } })
+      .then(function () {
+        var i = marks.marked.indexOf(id);
+        if (on && i < 0) { marks.marked.push(id); if (marks.open.indexOf(id) < 0) marks.open.push(id); }
+        if (!on && i >= 0) marks.marked.splice(i, 1);
+        hardBtns(a.parentNode);
+        toast(on ? 'Задача в работе над ошибками. Решите её заново позже — уберём, когда ответите верно с первого раза. <a href="' + ROOT + 'kabinet/#cabPlus">Открыть</a>' : "Отметка снята.");
+      }).catch(function (er) { toast(esc(er.message)); }).then(function () { b.disabled = false; });
+  });
+  if (token() && EXAM !== "hub") {
+    api("/api/plus/marks?exam=" + EXAM).then(function (j) {
+      if (!j.plus) return;
+      marks = j; hardBtns(document);
+      ["trList", "variant", "taskList"].forEach(function (id) {
+        var box = document.getElementById(id); if (!box) return;
+        new MutationObserver(function () { hardBtns(box); }).observe(box, { childList: true, subtree: true });
+      });
+      new MutationObserver(function (ms) { if (ms.some(function (m) { return m.addedNodes.length; })) hardBtns(document); })
+        .observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
+    }).catch(function () {});
+  }
 
   // отметки «уже решал» на странице номера и в подборках
   function markAll(root, solved) {
@@ -605,9 +688,12 @@
         }).join("") + "</div>";
       }
       var hard = a.hard || [];
-      html += '<h3>Трудные задачи <i>' + a.counts.open + " не исправлено · " + a.counts.fixed + " исправлено</i></h3>";
-      if (!hard.length) html += '<p class="cab-note">Пока трудных задач нет: вы отвечаете верно с первой попытки.</p>';
-      else html += '<p class="cab-note">Задачи, где первый ответ был неверным или ошибок было несколько. Сначала — те, что ещё не исправлены.</p><div class="mist-list" id="plusHard"></div>';
+      var openL = hard.filter(function (t) { return t.open; }), fixedL = hard.filter(function (t) { return !t.open; });
+      html += '<h3 id="plusMistH">Работа над ошибками <i>' + a.counts.open + " в работе · " + a.counts.fixed + " исправлено" + (a.counts.marked ? " · отмечено вами " + a.counts.marked : "") + "</i></h3>" +
+        '<p class="cab-note">Сюда попадает каждая задача, где был хоть один неверный ответ, даже если потом вы ввели верный, и задачи, которые вы отметили кнопкой «Отметить трудной». ' +
+        "Задача уходит из списка, когда вы решаете её заново и отвечаете верно <b>с первой попытки</b> — через «Решить заново» или спустя час.</p>";
+      html += openL.length ? '<div class="mist-list" id="plusHard"></div>' : '<p class="plus-clear">Всё исправлено — в работе ничего нет.</p>';
+      if (fixedL.length) html += '<details class="plus-fixed"><summary>Исправлено · ' + fixedL.length + '</summary><div class="mist-list" id="plusFixed"></div></details>';
       if (vars.length) {
         html += '<h3>Авторские варианты matbank</h3><div class="plus-vars">' + vars.map(function (v) {
           return '<a class="pv" href="' + ROOT + "variant/#v=" + esc(v.ids) + '"><b>' + v.n + "</b><span>" + esc(v.title) + "</span></a>";
@@ -615,18 +701,32 @@
       }
       html += "</section>";
       plusBox.innerHTML = html;
-      if (hard.length) {
-        var box = document.getElementById("plusHard");
-        var list = hard.slice().sort(function (x, y) { return (x.last_ok - y.last_ok) || (y.weight - x.weight); }).slice(0, 60);
-        box.innerHTML = list.map(function (t) {
-          var n = byNo[t.no] || { lab: t.no, slug: "zadanie-" + t.no + "/", an: "" };
-          var own = t.src && t.src !== "fipi", href = ROOT + (own && n.an ? n.an : n.slug) + "#t" + t.id;
-          return '<a class="mist' + (t.last_ok ? " fixed" : "") + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
-            '<span class="mist-t">' + (own ? "Аналог matbank" : "Банк ФИПИ") + " · " + esc(t.id) + " · попыток " + t.tries + ", неверных " + t.wrong + "</span>" +
-            '<span class="mist-a">' + (t.answers.length ? "ваши ответы: " + esc(t.answers.join(", ")) : "") + "</span>" +
-            '<span class="mist-go">' + (t.last_ok ? "Исправлено ✓" : "Решить заново →") + "</span></a>";
-        }).join("");
-      }
+      var draw = function (box, list) {
+        if (!box || !list.length) return;
+        var need = {}; list.forEach(function (t) { need[t.no] = 1; });
+        Promise.all(Object.keys(need).map(function (no) {
+          return fetch(ROOT + "data/" + no + ".json").then(function (r) { return r.json(); }).catch(function () { return []; })
+            .then(function (l) { var m = {}; l.forEach(function (t) { m[t.id] = t; }); return [no, m]; });
+        })).then(function (res) {
+          var data = {}; res.forEach(function (x) { data[x[0]] = x[1]; });
+          box.innerHTML = list.slice(0, 80).map(function (t) {
+            var n = byNo[t.no] || { lab: t.no, slug: "zadanie-" + t.no + "/", an: "" };
+            var own = t.src && t.src !== "fipi", href = ROOT + (own && n.an ? n.an : n.slug) + "#t" + t.id;
+            var d = (data[t.no] || {})[t.id], tmp = document.createElement("div"); tmp.innerHTML = d ? d.html : "";
+            tmp.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });
+            var snip = tmp.textContent.trim() ? tmp.innerHTML : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.id);
+            var why = t.tries ? "попыток " + t.tries + ", неверных " + t.wrong + (t.answers.length ? " · ваши ответы: " + esc(t.answers.join(", ")) : "") : "ещё не решали";
+            return '<a class="mist' + (t.open ? "" : " fixed") + '" data-id="' + esc(t.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
+              '<span class="mist-t tex">' + snip + "</span>" +
+              '<span class="mist-a">' + (t.marked ? '<span class="mk">отмечена вами</span> ' : "") + why + "</span>" +
+              '<span class="mist-go">' + (t.open ? "Решить заново →" : "Исправлено ✓") + "</span></a>";
+          }).join("");
+          if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).catch(function () {});
+        });
+      };
+      draw(document.getElementById("plusHard"), openL);
+      draw(document.getElementById("plusFixed"), fixedL);
+      if (location.hash === "#cabPlus") { var ph = document.getElementById("plusMistH"); if (ph) ph.scrollIntoView({ block: "start" }); }
     };
 
     var tabs = document.getElementById("cabTabs");
@@ -719,7 +819,7 @@
           var own = m.src && m.src !== "fipi";
           var href = home + (own && n.an ? n.an : n.slug) + "#t" + m.id;
           var snip = tmp.textContent.trim() ? tmp.innerHTML : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + m.id);
-          return '<a class="mist" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
+          return '<a class="mist" data-id="' + esc(m.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
             '<span class="mist-t tex">' + snip + "</span>" +
             '<span class="mist-a">ваш ответ: ' + esc(m.answer || "—") + "</span><span class=\"mist-go\">Решить заново →</span></a>";
         }).join("");
