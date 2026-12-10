@@ -1336,7 +1336,7 @@
   var root = document.documentElement;
   var sync = function () {
     var dark = root.getAttribute("data-theme") === "dark";
-    document.querySelectorAll(".thm").forEach(function (b) { b.setAttribute("aria-pressed", dark); b.title = dark ? "Светлая тема" : "Тёмная тема"; b.setAttribute("aria-label", b.title); });
+    document.querySelectorAll(".thm:not(.wnt)").forEach(function (b) { b.setAttribute("aria-pressed", dark); b.title = dark ? "Светлая тема" : "Тёмная тема"; b.setAttribute("aria-label", b.title); });
     document.querySelectorAll("[data-thm-state]").forEach(function (i) { i.textContent = dark ? "вкл" : "выкл"; });
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", dark ? "#0e1013" : "#f2f3f5");
   };
@@ -1346,7 +1346,7 @@
     sync(); setTimeout(function () { root.classList.remove("thm-anim"); }, 400);
   };
   document.addEventListener("click", function (e) {
-    if (e.target.closest(".thm, [data-thm]")) set(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    if (e.target.closest(".thm:not(.wnt), [data-thm]")) set(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
   });
   // пока пользователь сам не выбрал — следуем за системой
   if (window.matchMedia) {
