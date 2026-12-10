@@ -860,6 +860,9 @@ html[data-theme="dark"] .notice-bg, html[data-theme="dark"] .drawer-bg { backgro
 .thm .i-sun { display: none; }
 html[data-theme="dark"] .thm .i-sun { display: block; }
 html[data-theme="dark"] .thm .i-moon { display: none; }
+html:not(.winter) .bar nav .wnt { opacity: .55; }
+html:not(.winter) .bar nav .wnt:hover { opacity: 1; }
+.bar nav .wnt[hidden] { display: none; }
 .dr-thm { display: flex; align-items: center; justify-content: space-between; width: 100%; font: inherit; font-weight: 600; font-size: 16px;
   color: var(--ink); background: var(--soft); border: 0; border-radius: 12px; padding: 12px 14px; cursor: pointer; margin-top: 6px; }
 .dr-thm i { font-style: normal; font-weight: 500; font-size: 14px; color: var(--mute); }
@@ -1182,6 +1185,7 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .bar.f-sm nav .thm, .bar.f-sm nav .ntf { margin-left: 6px; width: 32px; height: 32px; }
 .bar.f-sm .mbtn { margin-left: 6px; width: 36px; height: 36px; }
 .bar.f-th nav .thm { display: none; }
+.bar.f-xs nav .wnt { display: none; }
 
 
 /* ---------- объявление об обновлении: картинка-решение сверху ---------- */
