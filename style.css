@@ -1219,6 +1219,10 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .body .sol table.data tr:first-child td b { color: var(--mute); font-size: 13px; font-weight: 600; }
 .body .sol table.data tr:first-child td { background: var(--soft); }
 .sol-fig { margin: 14px 0 6px; max-width: 560px; }
+.sol-idea { margin: 0 0 4px; padding: 12px 16px; border-radius: 12px; background: var(--plus-soft); color: var(--ink); font-size: 15.5px; line-height: 1.55; }
+.sol-idea b { color: var(--plus); }
+.sol-19 { max-width: 620px; }
+.sol-19.sol-narrow { max-width: 340px; }
 .sol-fig svg { display: block; width: 100%; height: auto; }
 .sol-fig figcaption { font-size: 13px; color: var(--mute); margin-top: 4px; }
 .sol-circ { max-width: 400px; }
