@@ -483,7 +483,7 @@
       document.getElementById("pfPassRow").hidden = u.provider !== "email";
       document.getElementById("pfId").textContent = u.id;
       var pp = document.getElementById("pfPlus");
-      pp.innerHTML = u.plus ? '<span class="plus-chip">Plus</span> ' + (u.plus_until * 1000 > Date.now() ? "активен до " + esc(dateRu(u.plus_until)) : "включён для администратора")
+      pp.innerHTML = u.plus ? '<span class="plus-chip">Plus</span> ' + (u.plus_forever ? "навсегда" : u.plus_until * 1000 > Date.now() ? "активен до " + esc(dateRu(u.plus_until)) : "включён для администратора")
         : 'не подключён · <a href="' + ROOT + 'plus/">Подключить</a>';
       cab.classList.toggle("is-plus", !!u.plus);
       var hi = document.getElementById("cabName");
@@ -545,17 +545,21 @@
       api("/api/ref").then(function (r) {
         var rr = r.rules;
         var list = r.recent.length ? '<ul class="ref-list">' + r.recent.map(function (x) {
-          return "<li><b>" + esc(x.name) + "</b><span>" + esc(dateRu(x.at)) + "</span><i>" + (x.paid ? "+" + dni(rr.days) + " Plus" : "лимит дня — без бонуса") + "</i></li>";
+          return "<li><b>" + esc(x.name) + "</b><span>" + esc(dateRu(x.at)) + "</span><i>" + (x.paid ? "засчитан" : "сверх лимита дня") + "</i></li>";
         }).join("") + "</ul>" : '<p class="cab-note">Пока никто не пришёл. Отправьте ссылку однокласснику или в чат класса.</p>';
+        var got = Math.min(r.counted, rr.goal), steps = "";
+        for (var i = 0; i < rr.goal; i++) steps += "<i" + (i < got ? ' class="on"' : "") + "></i>";
         refBox.innerHTML = '<section class="card cab-sec ref-sec" id="ref"><h2>Пригласить друзей</h2>' +
-          '<p class="ref-lead">Друг заходит по вашей ссылке и входит через Яндекс ID — вы получаете <b>' + dni(rr.days) + ' matbank Plus</b>, а он — <b>' + dni(rr.new_days) + "</b> в подарок.</p>" +
+          (r.forever ? '<p class="ref-lead ref-done"><span class="plus-chip">Plus</span> Готово: ' + r.counted + (r.counted % 10 >= 2 && r.counted % 10 <= 4 && (r.counted % 100 < 12 || r.counted % 100 > 14) ? " друга пришли" : " друзей пришли") + " по вашей ссылке, Plus открыт <b>навсегда</b>. Приглашайте дальше — друзья получат по " + dni(rr.new_days) + " Plus.</p>"
+            : '<p class="ref-lead">Пригласите <b>' + rr.goal + " друзей</b> — и matbank Plus откроется <b>навсегда</b>, бесплатно. Друг должен зайти по вашей ссылке и войти через Яндекс ID; он сам получит " + dni(rr.new_days) + " Plus в подарок.</p>" +
+              '<div class="ref-prog"><div class="ref-steps">' + steps + "</div><span><b>" + got + " из " + rr.goal + "</b> " + (rr.goal - got === 1 ? "— остался один друг" : "друзей") + "</span></div>") +
           '<div class="ref-link"><input id="refUrl" readonly value="' + esc(r.link) + '" aria-label="Ваша ссылка">' +
           '<button class="btn plus" type="button" id="refCopy">Скопировать</button>' +
           (navigator.share ? '<button class="btn ghost" type="button" id="refShare">Поделиться</button>' : "") + "</div>" +
           '<div class="ref-stats"><div><b>' + r.visits + "</b><span>перешли по ссылке</span></div><div><b>" + r.invited +
-          "</b><span>зарегистрировались через Яндекс</span></div><div><b>" + r.days + "</b><span>дней Plus получено</span></div></div>" +
+          "</b><span>зарегистрировались через Яндекс</span></div><div><b>" + (r.forever ? "∞" : Math.max(rr.goal - got, 0)) + "</b><span>" + (r.forever ? "Plus навсегда" : "осталось до Plus навсегда") + "</span></div></div>" +
           list +
-          '<p class="cab-note">Засчитываются только новые аккаунты через Яндекс ID: регистрация по почте не считается. За сутки — до ' + rr.cap + " бонусов. Ссылка действует 30 дней с момента перехода.</p></section>";
+          '<p class="cab-note">Засчитываются только новые аккаунты через Яндекс ID: регистрация по почте не считается. За сутки засчитывается до ' + rr.cap + " друзей. Ссылка действует 30 дней с момента перехода.</p></section>";
         var inp = document.getElementById("refUrl");
         inp.addEventListener("focus", function () { inp.select(); });
         document.getElementById("refCopy").onclick = function () {
@@ -575,7 +579,7 @@
       if (!plusBox) return;
       if (!u.plus) {
         plusBox.innerHTML = '<section class="card plus-teaser"><svg class="plus-badge" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M13.6 7.5h4.8v6.1h6.1v4.8h-6.1v6.1h-4.8v-6.1H7.5v-4.8h6.1z"/></svg><div><h2>matbank Plus: работа над ошибками по-настоящему</h2>' +
-          "<p>Plus находит трудные для вас задачи и слабые номера, даёт авторские варианты matbank и прогноз балла.</p></div>" +
+          "<p>Трудные для вас задачи, слабые номера, авторские варианты и прогноз балла. <b>200 ₽ один раз — навсегда</b>, или бесплатно, если пригласите 4 друзей.</p></div>" +
           '<a class="btn plus" href="' + ROOT + 'plus/">Подробнее о Plus</a></section>';
         return;
       }
@@ -754,9 +758,9 @@
       if (!u) {
         ps.innerHTML = '<a class="btn red" href="' + ROOT + 'vhod/?next=' + encodeURIComponent("/plus/") + '">Войти, чтобы подключить</a><span>Plus привязывается к аккаунту — нужен вход через VK ID, Яндекс ID или почту.</span>';
       } else if (u.plus) {
-        ps.innerHTML = '<span class="plus-chip">Plus</span><span>' + (u.plus_until * 1000 > Date.now() ? "Подключён до <b>" + esc(dateRu(u.plus_until)) + "</b>." : "Включён для администратора.") + ' <a href="' + ROOT + 'kabinet/">Открыть в кабинете →</a></span>';
+        ps.innerHTML = '<span class="plus-chip">Plus</span><span>' + (u.plus_forever ? "Подключён <b>навсегда</b>." : u.plus_until * 1000 > Date.now() ? "Подключён до <b>" + esc(dateRu(u.plus_until)) + "</b>." : "Включён для администратора.") + ' <a href="' + ROOT + 'kabinet/">Открыть в кабинете →</a></span>';
       } else {
-        ps.innerHTML = "<span>Вы вошли как <b>" + esc(u.name || "ученик") + "</b>. Выберите тариф ниже.</span>";
+        ps.innerHTML = "<span>Вы вошли как <b>" + esc(u.name || "ученик") + "</b>. Открыть Plus можно ниже.</span>";
       }
     };
     showState(token() ? me() : null);
@@ -814,17 +818,17 @@
             var pl = x.plus_until > Date.now() / 1000;
             return "<tr><td>" + x.id + (x.admin ? " ★" : "") + "</td><td>" + esc(x.name) + "</td><td>" + (PRV[x.provider] || x.provider) + "</td><td>" + dt(x.created_at) + "</td><td>" + dt(x.seen_at) +
               '</td><td class="nr">' + x.attempts + (x.attempts ? " · " + pctx(x.good, x.attempts) + "%" : "") + "</td><td>" +
-              (pl ? '<span class="plus-chip">до ' + new Date(x.plus_until * 1000).toLocaleDateString("ru-RU") + "</span> " : "") +
-              '<button class="au-link" data-plus="' + x.id + '" data-days="30">+30 дн.</button> <button class="au-link" data-plus="' + x.id + '" data-days="365">+год</button>' +
+              (pl ? '<span class="plus-chip">' + (x.plus_until >= 4102444800 ? "навсегда" : "до " + new Date(x.plus_until * 1000).toLocaleDateString("ru-RU")) + "</span> " : "") +
+              '<button class="au-link" data-plus="' + x.id + '" data-days="30">+30 дн.</button> <button class="au-link" data-plus="' + x.id + '" data-forever="1">навсегда</button>' +
               (pl ? ' <button class="au-link mute" data-plus="' + x.id + '" data-days="0">снять</button>' : "") + "</td></tr>";
           }).join("") + "</tbody></table>";
       }).catch(function (e) { box.innerHTML = '<p class="bad">' + esc(e.message) + "</p>"; });
     };
     adm.addEventListener("click", function (e) {
       var b = e.target.closest("[data-plus]"); if (!b) return;
-      var d = +b.getAttribute("data-days");
-      if (!confirm(d ? "Выдать Plus на " + d + " дн. аккаунту " + b.getAttribute("data-plus") + "?" : "Снять Plus?")) return;
-      api("/api/admin/plus", { method: "POST", body: { user_id: +b.getAttribute("data-plus"), days: d, note: "вручную" } })
+      var d = +b.getAttribute("data-days"), fv = b.hasAttribute("data-forever");
+      if (!confirm(fv ? "Выдать Plus навсегда аккаунту " + b.getAttribute("data-plus") + "?" : d ? "Выдать Plus на " + d + " дн. аккаунту " + b.getAttribute("data-plus") + "?" : "Снять Plus?")) return;
+      api("/api/admin/plus", { method: "POST", body: { user_id: +b.getAttribute("data-plus"), days: d, forever: fv, note: "вручную" } })
         .then(function () { var q = document.getElementById("admQ"); users(q ? q.q.value : ""); }).catch(function (er) { alert(er.message); });
     });
     api("/api/admin/stats").then(drawStats).catch(function (e) {

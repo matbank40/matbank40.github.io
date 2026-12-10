@@ -1313,7 +1313,7 @@ html[data-theme="dark"] .plus-hero-pic img { background: #fff; border-radius: 14
 .plus-f p { margin: 0; color: var(--ink2); font-size: 15.5px; line-height: 1.55; }
 .plus-soon { margin-top: 16px; padding: 16px 28px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 15px; color: var(--mute); }
 .plus-soon b { color: var(--ink); }
-.plus-tariffs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+.plus-tariffs { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
 .plus-t { padding: 28px; border: 2px solid transparent; }
 .plus-t.best { border-color: var(--plus); }
 .plus-t-name { font-weight: 600; font-size: 17px; display: flex; gap: 10px; align-items: center; }
@@ -1336,6 +1336,15 @@ html[data-theme="dark"] .plus-hero-pic img { background: #fff; border-radius: 14
 .plus-free p { margin: 0; color: var(--ink2); font-size: 15.5px; }
 /* приглашения */
 .ref-lead { margin: 0 0 16px; color: var(--ink2); }
+.ref-prog { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; flex-wrap: wrap; }
+.ref-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 52px; gap: 6px; }
+.ref-steps i { height: 10px; border-radius: 5px; background: var(--soft2); }
+.ref-steps i.on { background: var(--plus); }
+.ref-prog span { font-size: 15px; color: var(--mute); }
+.ref-prog b { color: var(--ink); }
+.plus-t.one { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.plus-t.one p { margin: 0; }
+.plus-t.one .btn { padding: 15px 30px; font-size: 16px; }
 .ref-link { display: flex; gap: 10px; flex-wrap: wrap; }
 .ref-link input { flex: 1 1 260px; min-width: 0; font: 600 15.5px/1 "Inter", sans-serif; color: var(--ink); background: var(--soft); border: 0; border-radius: 999px; padding: 13px 20px; }
 .ref-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 6px; }
