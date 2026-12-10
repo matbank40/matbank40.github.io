@@ -24,6 +24,9 @@
   function setUser(t, u) { ls("mb-token", t); ls("mb-user", u ? JSON.stringify(u) : null); paintHeader(); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
+  function dateRu(t) { return new Date(t * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }); }
+  function balls(k) { k = Math.round(k); var m = k % 10, h = k % 100; return k + (m === 1 && h !== 11 ? " балл" : m >= 2 && m <= 4 && (h < 12 || h > 14) ? " балла" : " баллов"); }
+
   function api(path, opt) {
     opt = opt || {};
     var h = { "Content-Type": "application/json" }, t = token();
@@ -48,6 +51,7 @@
       t.textContent = (u.name || "Кабинет").split(" ")[0];
       a.title = "Аккаунт"; a.setAttribute("aria-haspopup", "true"); a.setAttribute("aria-expanded", "false");
       ava.innerHTML = u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" referrerpolicy="no-referrer">' : esc(initials(u));
+      a.classList.toggle("plus", !!u.plus);
     } else {
       a.href = ROOT + "vhod/?next=" + encodeURIComponent(location.pathname + location.hash);
       a.classList.remove("in"); a.classList.add("out"); t.textContent = "Войти";
@@ -76,6 +80,8 @@
       '<div class="ap-stats" id="apStats"><div><b>—</b><span>решено</span></div><div><b>—</b><span>верно</span></div><div><b>—</b><span>ошибок</span></div></div>' +
       '<a role="menuitem" href="' + ROOT + 'kabinet/">Личный кабинет</a>' +
       '<a role="menuitem" href="' + ROOT + 'kabinet/#cabMist">Работа над ошибками</a>' +
+      '<a role="menuitem" href="' + ROOT + 'plus/">' + (u.plus ? "matbank Plus · активен" : "matbank Plus") + '</a>' +
+      (u.admin ? '<a role="menuitem" href="' + ROOT + 'admin/">Админ-панель</a>' : "") +
       '<button role="menuitem" type="button" class="ap-out">Выйти</button>';
     document.body.appendChild(pop);
     var r = a.getBoundingClientRect();
@@ -451,6 +457,13 @@
       document.getElementById("pfMailRow").hidden = !u.email;
       document.getElementById("pfMail").textContent = u.email || "";
       document.getElementById("pfPassRow").hidden = u.provider !== "email";
+      document.getElementById("pfId").textContent = u.id;
+      var pp = document.getElementById("pfPlus");
+      pp.innerHTML = u.plus ? '<span class="plus-chip">Plus</span> ' + (u.plus_until * 1000 > Date.now() ? "активен до " + esc(dateRu(u.plus_until)) : "включён для администратора")
+        : 'не подключён · <a href="' + ROOT + 'plus/">Подключить</a>';
+      cab.classList.toggle("is-plus", !!u.plus);
+      var hi = document.getElementById("cabName");
+      if (u.plus && !hi.querySelector(".plus-chip")) hi.insertAdjacentHTML("beforeend", ' <span class="plus-chip">Plus</span>');
     };
     document.getElementById("pfName").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -496,7 +509,65 @@
       var d = new Date(u.since * 1000);
       document.getElementById("cabSince").textContent = "Вход через " + (PROV[u.provider] || u.provider) +
         " · с " + d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+      ls("mb-user", JSON.stringify(u)); paintHeader();
+      loadPlus(u);
     }).catch(function () {});
+
+    /* ---------- matbank Plus в кабинете ---------- */
+    var plusBox = document.getElementById("cabPlus");
+    var loadPlus = function (u) {
+      if (!plusBox) return;
+      if (!u.plus) {
+        plusBox.innerHTML = '<section class="card plus-teaser"><svg class="plus-badge" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M13.6 7.5h4.8v6.1h6.1v4.8h-6.1v6.1h-4.8v-6.1H7.5v-4.8h6.1z"/></svg><div><h2>matbank Plus: работа над ошибками по-настоящему</h2>' +
+          "<p>Plus находит трудные для вас задачи и слабые номера, даёт авторские варианты matbank и прогноз балла.</p></div>" +
+          '<a class="btn plus" href="' + ROOT + 'plus/">Подробнее о Plus</a></section>';
+        return;
+      }
+      plusBox.innerHTML = '<section class="card cab-sec plus-sec"><p class="wait">Загружаю Plus…</p></section>';
+      Promise.all([api("/api/plus/analysis?exam=" + cur), api("/api/plus/variants"), fetch(ROOT + "data/nums.json").then(function (r) { return r.json(); })])
+        .then(function (r) { renderPlus(r[0], r[1].variants || [], r[2]); })
+        .catch(function (e) { plusBox.innerHTML = '<section class="card cab-sec"><p class="bad">' + esc(e.message) + "</p></section>"; });
+    };
+    var renderPlus = function (a, vars, nums) {
+      var byNo = {}; nums.forEach(function (n) { byNo[n.no] = n; });
+      var html = '<section class="card cab-sec plus-sec"><h2><span class="plus-chip">Plus</span> Разбор ваших ошибок</h2>';
+      if (a.forecast) {
+        html += '<div class="plus-fc"><div><b>' + String(a.forecast.part1).replace(".", ",") + '</b><span>из 12 первичных — прогноз по первой части</span></div>' +
+          '<div><b>' + a.forecast.test + '</b><span>тестовых баллов, если вторую часть не решать</span></div></div>' +
+          '<p class="cab-note">Прогноз считается по ' + a.forecast.known + ' номерам первой части, которые вы уже решали: доля задач номера, последний ответ на которые верный. Чем больше решаете, тем точнее.</p>';
+      }
+      var weak = (a.weak || []).filter(function (p) { return p.tries >= 2; }).slice(0, 6);
+      if (weak.length) {
+        html += '<h3>Слабые номера</h3><div class="plus-weak">' + weak.map(function (p) {
+          var n = byNo[p.no] || { lab: p.no, title: "", slug: "zadanie-" + p.no + "/" };
+          return '<a class="pw" href="' + ROOT + n.slug + '"><b>№ ' + esc(n.lab) + "</b><span>" + esc(n.title) + '</span><i class="acc ' + (p.acc >= 80 ? "hi" : p.acc >= 50 ? "mid" : "lo") + '">' + p.acc + "%</i>" +
+            '<small>' + p.hard + " " + (p.hard % 10 === 1 && p.hard % 100 !== 11 ? "трудная задача" : "трудных задач") + (p.open ? ", не исправлено " + p.open : "") + "</small></a>";
+        }).join("") + "</div>";
+      }
+      var hard = a.hard || [];
+      html += '<h3>Трудные задачи <i>' + a.counts.open + " не исправлено · " + a.counts.fixed + " исправлено</i></h3>";
+      if (!hard.length) html += '<p class="cab-note">Пока трудных задач нет: вы отвечаете верно с первой попытки.</p>';
+      else html += '<p class="cab-note">Задачи, где первый ответ был неверным или ошибок было несколько. Сначала — те, что ещё не исправлены.</p><div class="mist-list" id="plusHard"></div>';
+      if (vars.length) {
+        html += '<h3>Авторские варианты matbank</h3><div class="plus-vars">' + vars.map(function (v) {
+          return '<a class="pv" href="' + ROOT + "variant/#v=" + esc(v.ids) + '"><b>' + v.n + "</b><span>" + esc(v.title) + "</span></a>";
+        }).join("") + "</div>";
+      }
+      html += "</section>";
+      plusBox.innerHTML = html;
+      if (hard.length) {
+        var box = document.getElementById("plusHard");
+        var list = hard.slice().sort(function (x, y) { return (x.last_ok - y.last_ok) || (y.weight - x.weight); }).slice(0, 60);
+        box.innerHTML = list.map(function (t) {
+          var n = byNo[t.no] || { lab: t.no, slug: "zadanie-" + t.no + "/", an: "" };
+          var own = t.src && t.src !== "fipi", href = ROOT + (own && n.an ? n.an : n.slug) + "#t" + t.id;
+          return '<a class="mist' + (t.last_ok ? " fixed" : "") + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
+            '<span class="mist-t">' + (own ? "Аналог matbank" : "Банк ФИПИ") + " · " + esc(t.id) + " · попыток " + t.tries + ", неверных " + t.wrong + "</span>" +
+            '<span class="mist-a">' + (t.answers.length ? "ваши ответы: " + esc(t.answers.join(", ")) : "") + "</span>" +
+            '<span class="mist-go">' + (t.last_ok ? "Исправлено ✓" : "Решить заново →") + "</span></a>";
+        }).join("");
+      }
+    };
 
     var tabs = document.getElementById("cabTabs");
     var drawTabs = function () {
@@ -617,5 +688,91 @@
       if (!confirm("Удалить аккаунт и всю статистику без возможности восстановления?")) return;
       api("/api/me", { method: "DELETE" }).then(function () { setUser(null, null); location.href = ROOT; }).catch(function (e) { alert(e.message); });
     };
+  }
+
+  /* ---------- страница matbank Plus ---------- */
+  var ps = document.getElementById("plusState");
+  if (ps) {
+    var msg = document.getElementById("plusMsg");
+    var showState = function (u) {
+      if (!u) {
+        ps.innerHTML = '<a class="btn red" href="' + ROOT + 'vhod/?next=' + encodeURIComponent("/plus/") + '">Войти, чтобы подключить</a><span>Plus привязывается к аккаунту — нужен вход через VK ID, Яндекс ID или почту.</span>';
+      } else if (u.plus) {
+        ps.innerHTML = '<span class="plus-chip">Plus</span><span>' + (u.plus_until * 1000 > Date.now() ? "Подключён до <b>" + esc(dateRu(u.plus_until)) + "</b>." : "Включён для администратора.") + ' <a href="' + ROOT + 'kabinet/">Открыть в кабинете →</a></span>';
+      } else {
+        ps.innerHTML = "<span>Вы вошли как <b>" + esc(u.name || "ученик") + "</b>. Выберите тариф ниже.</span>";
+      }
+    };
+    showState(token() ? me() : null);
+    if (token()) api("/api/me").then(function (j) { ls("mb-user", JSON.stringify(j.user)); paintHeader(); showState(j.user); }).catch(function () {});
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-buy]"); if (!b) return;
+      if (!token()) { location.href = ROOT + "vhod/?next=" + encodeURIComponent("/plus/"); return; }
+      msg.textContent = "Онлайн-оплата подключается и заработает в ближайшие дни. Если хотите Plus уже сейчас — напишите на почту из раздела «Контакты».";
+      msg.classList.add("on");
+    });
+  }
+
+  /* ---------- админ-панель ---------- */
+  var adm = document.getElementById("admBody");
+  if (adm) {
+    var sub = document.getElementById("admSub");
+    if (!token()) { sub.innerHTML = 'Нужно <a href="' + ROOT + 'vhod/?next=/admin/">войти</a>.'; return; }
+    var num = function (x) { return (x || 0).toLocaleString("ru-RU"); };
+    var pctx = function (a, b) { return b ? Math.round(100 * a / b) : 0; };
+    var dt = function (t) { return t ? new Date(t * 1000).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"; };
+    var PRV = { vk: "VK", yandex: "Яндекс", email: "почта", dev: "тест" };
+    var drawStats = function (s) {
+      var u = s.users, a = s.attempts;
+      sub.textContent = "Данные на " + dt(s.now) + " (время московское)";
+      var tiles = [[u.total, "аккаунтов"], [u.day, "заходили за сутки"], [u.week, "за неделю"], [u.month, "за месяц"],
+        [a.day, "ответов за сутки"], [a.total, "ответов всего"], [u.plus, "с Plus"]];
+      var maxH = Math.max.apply(null, s.hours.concat([1])), peak = s.hours.indexOf(Math.max.apply(null, s.hours));
+      var maxD = 1; s.days.forEach(function (d) { maxD = Math.max(maxD, d.n); });
+      var html = '<section class="adm-tiles">' + tiles.map(function (t) { return '<div class="card cab-tile"><b>' + num(t[0]) + "</b><span>" + t[1] + "</span></div>"; }).join("") + "</section>";
+      html += '<section class="card cab-sec"><h2>По способу входа</h2><p class="adm-prov">' + Object.keys(u.by_provider).map(function (k) { return (PRV[k] || k) + ": <b>" + u.by_provider[k] + "</b>"; }).join(" · ") + "</p></section>";
+      html += '<section class="card cab-sec"><h2>Активность за 30 дней</h2><table class="cab-table adm-days"><thead><tr><th>День</th><th class="nr">Ответов</th><th class="nr">Верно</th><th class="nr">Учеников</th><th class="nr">Новых</th><th></th></tr></thead><tbody>' +
+        s.days.slice().reverse().map(function (d) {
+          return "<tr><td>" + d.d.split("-").reverse().slice(0, 2).join(".") + '</td><td class="nr">' + d.n + '</td><td class="nr">' + pctx(d.good, d.n) + '%</td><td class="nr">' + d.users + '</td><td class="nr">' + (d.reg || "") +
+            '</td><td><div class="cab-prog"><s style="width:' + Math.round(100 * d.n / maxD) + '%"></s></div></td></tr>';
+        }).join("") + "</tbody></table></section>";
+      html += '<section class="card cab-sec"><h2>Когда решают <i>пик — ' + peak + ":00–" + (peak + 1) + ':00</i></h2><div class="adm-hours">' + s.hours.map(function (n, h) {
+        return '<i title="' + h + ":00 — " + n + ' ответов"><s style="height:' + Math.max(n ? 4 : 0, Math.round(100 * n / maxH)) + '%"></s><em>' + (h % 3 ? "" : h) + "</em></i>";
+      }).join("") + "</div></section>";
+      html += '<section class="card cab-sec"><h2>Точность по номерам</h2><table class="cab-table"><thead><tr><th>Экзамен</th><th>№</th><th class="nr">Ответов</th><th class="nr">Учеников</th><th class="nr">Верно</th></tr></thead><tbody>' +
+        s.per.map(function (p) { var ac = pctx(p.good, p.n); return "<tr><td>" + p.exam.toUpperCase() + "</td><td>" + p.no + '</td><td class="nr">' + p.n + '</td><td class="nr">' + p.users + '</td><td class="nr"><span class="acc ' + (ac >= 80 ? "hi" : ac >= 50 ? "mid" : "lo") + '">' + ac + "%</span></td></tr>"; }).join("") +
+        "</tbody></table></section>";
+      html += '<section class="card cab-sec"><h2>Самые трудные задачи <i>от 4 ответов</i></h2><table class="cab-table"><thead><tr><th>№</th><th>Задача</th><th class="nr">Ответов</th><th class="nr">Верно</th></tr></thead><tbody>' +
+        s.hard.map(function (t) { var own = t.src && t.src !== "fipi"; return "<tr><td>" + t.no + '</td><td><a href="' + ROOT + (t.exam === "oge" ? "oge/" : "") + "zadanie-" + t.no + "/" + (own ? "analogi/" : "") + "#t" + esc(t.task_id) + '" target="_blank">' + esc(t.task_id) + "</a>" + (own ? " · аналог" : "") + '</td><td class="nr">' + t.n + '</td><td class="nr">' + pctx(t.good, t.n) + "%</td></tr>"; }).join("") +
+        "</tbody></table></section>";
+      html += '<section class="card cab-sec"><h2>Пользователи</h2><form class="adm-q" id="admQ"><input name="q" placeholder="Имя, почта или ID" autocomplete="off"><button class="btn" type="submit">Найти</button></form><div id="admUsers"><p class="wait">Загружаю…</p></div></section>';
+      adm.innerHTML = html;
+      document.getElementById("admQ").addEventListener("submit", function (e) { e.preventDefault(); users(e.target.q.value); });
+      users("");
+    };
+    var users = function (q) {
+      var box = document.getElementById("admUsers");
+      api("/api/admin/users?q=" + encodeURIComponent(q || "")).then(function (j) {
+        box.innerHTML = '<table class="cab-table adm-users"><thead><tr><th>ID</th><th>Имя</th><th>Вход</th><th>Создан</th><th>Был</th><th class="nr">Ответов</th><th>Plus</th></tr></thead><tbody>' +
+          j.users.map(function (x) {
+            var pl = x.plus_until > Date.now() / 1000;
+            return "<tr><td>" + x.id + (x.admin ? " ★" : "") + "</td><td>" + esc(x.name) + "</td><td>" + (PRV[x.provider] || x.provider) + "</td><td>" + dt(x.created_at) + "</td><td>" + dt(x.seen_at) +
+              '</td><td class="nr">' + x.attempts + (x.attempts ? " · " + pctx(x.good, x.attempts) + "%" : "") + "</td><td>" +
+              (pl ? '<span class="plus-chip">до ' + new Date(x.plus_until * 1000).toLocaleDateString("ru-RU") + "</span> " : "") +
+              '<button class="au-link" data-plus="' + x.id + '" data-days="30">+30 дн.</button> <button class="au-link" data-plus="' + x.id + '" data-days="365">+год</button>' +
+              (pl ? ' <button class="au-link mute" data-plus="' + x.id + '" data-days="0">снять</button>' : "") + "</td></tr>";
+          }).join("") + "</tbody></table>";
+      }).catch(function (e) { box.innerHTML = '<p class="bad">' + esc(e.message) + "</p>"; });
+    };
+    adm.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-plus]"); if (!b) return;
+      var d = +b.getAttribute("data-days");
+      if (!confirm(d ? "Выдать Plus на " + d + " дн. аккаунту " + b.getAttribute("data-plus") + "?" : "Снять Plus?")) return;
+      api("/api/admin/plus", { method: "POST", body: { user_id: +b.getAttribute("data-plus"), days: d, note: "вручную" } })
+        .then(function () { var q = document.getElementById("admQ"); users(q ? q.q.value : ""); }).catch(function (er) { alert(er.message); });
+    });
+    api("/api/admin/stats").then(drawStats).catch(function (e) {
+      sub.innerHTML = e.status === 403 ? "Этот аккаунт не администратор. Добавьте его ID в <code>ADMIN_IDS</code> в файле <code>.env</code> на сервере и перезапустите сервис." : esc(e.message);
+    });
   }
 })();
