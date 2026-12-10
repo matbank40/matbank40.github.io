@@ -656,6 +656,55 @@
       }).catch(function () {});
     };
 
+    /* ---------- разделы кабинета: Обзор · Ошибки · По номерам · Варианты ---------- */
+    var views = document.getElementById("cabViews");
+    var showView = function (v, scroll) {
+      if (!views) return;
+      views.querySelectorAll("button").forEach(function (b) { var on = b.getAttribute("data-v") === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+      document.querySelectorAll(".cab-pane").forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== v; });
+      ss("mb-cab-view", v);
+      if (scroll) { var top = views.getBoundingClientRect().top + window.scrollY - 90; if (window.scrollY > top) window.scrollTo(0, Math.max(0, top)); }
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([document.querySelector('.cab-pane[data-pane="' + v + '"]')]).catch(function () {});
+    };
+    if (views) views.addEventListener("click", function (e) { var b = e.target.closest("button[data-v]"); if (b) showView(b.getAttribute("data-v"), true); });
+    document.addEventListener("click", function (e) { var a = e.target.closest("[data-goview]"); if (a) { e.preventDefault(); showView(a.getAttribute("data-goview"), true); } });
+    var mistCount = function (n) { var i = document.getElementById("cvMist"); if (i) { i.textContent = n; i.hidden = !n; } };
+    // список задач с фильтром по номерам и «Показать ещё»: страница не растягивается на километр
+    var PAGE = 8;
+    var listUI = function (box, rows) {
+      if (!box) return;
+      var f = "all", shown = PAGE, byNo = {}, order = [];
+      rows.forEach(function (r) { if (!byNo[r.no]) { byNo[r.no] = 0; order.push(r.no); } byNo[r.no]++; });
+      order.sort(function (a, b) { return (parseFloat(a) || 0) - (parseFloat(b) || 0); });
+      var paint = function () {
+        var list = rows.filter(function (r) { return f === "all" || r.no === f; });
+        var chips = order.length > 1 ? '<div class="mist-chips"><button type="button" data-f="all"' + (f === "all" ? ' class="on"' : "") + ">Все <i>" + rows.length + "</i></button>" +
+          order.map(function (no) { return '<button type="button" data-f="' + esc(no) + '"' + (f === no ? ' class="on"' : "") + ">№ " + esc(no) + " <i>" + byNo[no] + "</i></button>"; }).join("") + "</div>" : "";
+        var more = list.length - shown;
+        box.innerHTML = chips + '<div class="mist-list">' + list.slice(0, shown).map(function (r) { return r.html; }).join("") + "</div>" +
+          (more > 0 ? '<button type="button" class="btn ghost mist-more">Показать ещё ' + Math.min(more, PAGE) + ' <span>из ' + more + "</span></button>" : "");
+        if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).catch(function () {});
+      };
+      box.onclick = function (e) {
+        var c = e.target.closest("[data-f]");
+        if (c) { f = c.getAttribute("data-f"); shown = PAGE; paint(); return; }
+        if (e.target.closest(".mist-more")) { shown += PAGE; paint(); }
+      };
+      paint();
+    };
+    var taskData = function (base, list) {
+      var need = {}; list.forEach(function (t) { need[t.no] = 1; });
+      return Promise.all(Object.keys(need).map(function (no) {
+        return fetch(base + "data/" + no + ".json").then(function (r) { return r.json(); }).catch(function () { return []; })
+          .then(function (l) { var m = {}; l.forEach(function (t) { m[t.id] = t; }); return [no, m]; });
+      })).then(function (res) { var data = {}; res.forEach(function (x) { data[x[0]] = x[1]; }); return data; });
+    };
+    var snippet = function (d, fallback) {
+      var tmp = document.createElement("div"); tmp.innerHTML = d ? d.html : "";
+      tmp.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });
+      return tmp.textContent.trim() ? tmp.innerHTML : esc(fallback);
+    };
+
     /* ---------- matbank Plus в кабинете ---------- */
     var plusBox = document.getElementById("cabPlus");
     var loadPlus = function (u) {
@@ -689,44 +738,43 @@
       }
       var hard = a.hard || [];
       var openL = hard.filter(function (t) { return t.open; }), fixedL = hard.filter(function (t) { return !t.open; });
-      html += '<h3 id="plusMistH">Работа над ошибками <i>' + a.counts.open + " в работе · " + a.counts.fixed + " исправлено" + (a.counts.marked ? " · отмечено вами " + a.counts.marked : "") + "</i></h3>" +
-        '<p class="cab-note">Сюда попадает каждая задача, где был хоть один неверный ответ, даже если потом вы ввели верный, и задачи, которые вы отметили кнопкой «Отметить трудной». ' +
-        "Задача уходит из списка, когда вы решаете её заново и отвечаете верно <b>с первой попытки</b> — через «Решить заново» или спустя час.</p>";
-      html += openL.length ? '<div class="mist-list" id="plusHard"></div>' : '<p class="plus-clear">Всё исправлено — в работе ничего нет.</p>';
-      if (fixedL.length) html += '<details class="plus-fixed"><summary>Исправлено · ' + fixedL.length + '</summary><div class="mist-list" id="plusFixed"></div></details>';
-      if (vars.length) {
-        html += '<h3>Авторские варианты matbank</h3><div class="plus-vars">' + vars.map(function (v) {
-          return '<a class="pv" href="' + ROOT + "variant/#v=" + esc(v.ids) + '"><b>' + v.n + "</b><span>" + esc(v.title) + "</span></a>";
-        }).join("") + "</div>";
-      }
+      html += '<div class="plus-go"><div><b>Работа над ошибками</b><span>' + a.counts.open + " " + word(a.counts.open, "задача", "задачи", "задач") + " в работе · " + a.counts.fixed + " исправлено</span></div>" +
+        (openL.length ? '<button type="button" class="btn plus" data-goview="mist">Приступить</button>' : '<span class="plus-ok">Всё исправлено</span>') + "</div>";
       html += "</section>";
       plusBox.innerHTML = html;
+      mistCount(a.counts.open);
+      var tm = document.getElementById("tileMist"); if (tm) tm.textContent = a.counts.open;
+      var pm = document.getElementById("paneMist");
+      pm.innerHTML = '<section class="card cab-sec plus-sec"><h2><span class="plus-chip">Plus</span> Работа над ошибками</h2>' +
+        '<p class="cab-note">Задача попадает сюда после любой ошибки или кнопки «Отметить трудной» и уходит, когда вы решите её заново верно <b>с первой попытки</b>.' +
+        (a.counts.marked ? " Отмечено вами: " + a.counts.marked + "." : "") + "</p>" +
+        (openL.length ? '<div id="plusHard"></div>' : '<p class="plus-clear">Всё исправлено — в работе ничего нет.</p>') +
+        (fixedL.length ? '<details class="plus-fixed"><summary>Исправлено · ' + fixedL.length + '</summary><div id="plusFixed"></div></details>' : "") + "</section>";
+      var vb = document.getElementById("cvVars"), pv = document.getElementById("paneVars");
+      if (vars.length && vb && pv) {
+        vb.hidden = false;
+        pv.innerHTML = '<section class="card cab-sec plus-sec"><h2><span class="plus-chip">Plus</span> Авторские варианты matbank</h2>' +
+          '<p class="cab-note">12 вариантов в формате ЕГЭ: первая часть — задачи-аналоги matbank, вторая — банк ФИПИ с решениями.</p><div class="plus-vars">' + vars.map(function (v) {
+          return '<a class="pv" href="' + ROOT + "variant/#v=" + esc(v.ids) + '"><b>' + v.n + "</b><span>" + esc(v.title) + "</span></a>";
+        }).join("") + "</div></section>";
+      }
       var draw = function (box, list) {
         if (!box || !list.length) return;
-        var need = {}; list.forEach(function (t) { need[t.no] = 1; });
-        Promise.all(Object.keys(need).map(function (no) {
-          return fetch(ROOT + "data/" + no + ".json").then(function (r) { return r.json(); }).catch(function () { return []; })
-            .then(function (l) { var m = {}; l.forEach(function (t) { m[t.id] = t; }); return [no, m]; });
-        })).then(function (res) {
-          var data = {}; res.forEach(function (x) { data[x[0]] = x[1]; });
-          box.innerHTML = list.slice(0, 80).map(function (t) {
+        taskData(ROOT, list).then(function (data) {
+          listUI(box, list.slice(0, 300).map(function (t) {
             var n = byNo[t.no] || { lab: t.no, slug: "zadanie-" + t.no + "/", an: "" };
             var own = t.src && t.src !== "fipi", href = ROOT + (own && n.an ? n.an : n.slug) + "#t" + t.id;
-            var d = (data[t.no] || {})[t.id], tmp = document.createElement("div"); tmp.innerHTML = d ? d.html : "";
-            tmp.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });
-            var snip = tmp.textContent.trim() ? tmp.innerHTML : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.id);
+            var snip = snippet((data[t.no] || {})[t.id], (own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.id);
             var why = t.tries ? "попыток " + t.tries + ", неверных " + t.wrong + (t.answers.length ? " · ваши ответы: " + esc(t.answers.join(", ")) : "") : "ещё не решали";
-            return '<a class="mist' + (t.open ? "" : " fixed") + '" data-id="' + esc(t.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
+            return { no: String(n.lab), html: '<a class="mist' + (t.open ? "" : " fixed") + '" data-id="' + esc(t.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
               '<span class="mist-t tex">' + snip + "</span>" +
               '<span class="mist-a">' + (t.marked ? '<span class="mk">отмечена вами</span> ' : "") + why + "</span>" +
-              '<span class="mist-go">' + (t.open ? "Решить заново →" : "Исправлено ✓") + "</span></a>";
-          }).join("");
-          if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).catch(function () {});
+              '<span class="mist-go">' + (t.open ? "Решить заново →" : "Исправлено ✓") + "</span></a>" };
+          }));
         });
       };
       draw(document.getElementById("plusHard"), openL);
       draw(document.getElementById("plusFixed"), fixedL);
-      if (location.hash === "#cabPlus") { var ph = document.getElementById("plusMistH"); if (ph) ph.scrollIntoView({ block: "start" }); }
     };
 
     var tabs = document.getElementById("cabTabs");
@@ -757,14 +805,18 @@
         [t.tries, word(t.tries, "попытка", "попытки", "попыток")],
         [mist.length, word(mist.length, "ошибка к разбору", "ошибки к разбору", "ошибок к разбору")]
       ];
-      var html = '<section class="cab-tiles">' + tiles.map(function (x) {
-        return '<div class="card cab-tile"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>";
+      var html = '<section class="cab-tiles">' + tiles.map(function (x, i) {
+        return i === 3 ? '<a class="card cab-tile" href="#" data-goview="mist"><b id="tileMist">' + x[0] + "</b><span>" + x[1] + "</span></a>"
+          : '<div class="card cab-tile"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>";
       }).join("") + "</section>";
 
       if (!t.tries) {
         html += '<section class="card cab-empty"><h2>Пока пусто</h2><p>Решайте задачи на страницах номеров или в «Тренировке» и нажимайте «Проверить» — результаты появятся здесь.</p>' +
           '<a class="btn red" href="' + home + 'trenirovka/">Перейти к тренировке</a></section>';
-        body.innerHTML = html; return;
+        body.innerHTML = html;
+        document.getElementById("paneNums").innerHTML = '<section class="card cab-empty"><h2>Пока пусто</h2><p>Здесь появится точность по каждому номеру, когда вы решите первые задачи.</p></section>';
+        if (!(me() && me().plus)) { mistCount(0); document.getElementById("paneMist").innerHTML = '<section class="card cab-empty"><h2>Ошибок нет</h2><p>Задачи с неверным ответом появятся здесь.</p></section>'; }
+        return;
       }
 
       // активность за 30 дней
@@ -789,44 +841,40 @@
           '<td class="nr">' + p.solved + "<small> / " + n.n + "</small></td>" +
           '<td class="nr">' + (p.tries ? '<span class="acc ' + (acc >= 80 ? "hi" : acc >= 50 ? "mid" : "lo") + '">' + acc + "%</span>" : "—") + "</td></tr>";
       }).join("");
-      html += '<section class="card cab-sec"><h2>По номерам</h2><table class="cab-table"><thead><tr><th>№</th><th>Тема</th><th class="nr">Решено</th><th class="nr">Точность</th></tr></thead><tbody>' +
+      var numsHtml = '<section class="card cab-sec"><h2>По номерам</h2><table class="cab-table"><thead><tr><th>№</th><th>Тема</th><th class="nr">Решено</th><th class="nr">Точность</th></tr></thead><tbody>' +
         rows + '</tbody></table><p class="cab-note">Решено — сколько разных задач номера вы решили верно хотя бы раз. Точность — доля верных ответов среди всех попыток.</p></section>';
+      document.getElementById("paneNums").innerHTML = numsHtml;
 
-      // работа над ошибками
-      html += '<section class="card cab-sec" id="cabMist"><h2>Работа над ошибками' + (mist.length ? " <i>" + mist.length + "</i>" : "") + "</h2>";
-      if (!mist.length) html += '<p class="cab-note">Ошибок нет — все последние ответы верные.</p>';
-      else html += '<p class="cab-note">Задачи, в которых последний ответ был неверным. Решите их заново — после верного ответа задача уйдёт из списка.</p><div class="mist-list" id="mistList"></div>';
-      html += "</section>";
       body.innerHTML = html;
-      if (mist.length) fillMistakes(mist, nums, home);
-      if (location.hash === "#cabMist") { var mm = document.getElementById("cabMist"); if (mm) mm.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      var u0 = me();
+      if (!(u0 && u0.plus)) {
+        mistCount(mist.length);
+        var pm = document.getElementById("paneMist");
+        pm.innerHTML = '<section class="card cab-sec" id="cabMist"><h2>Работа над ошибками' + (mist.length ? " <i>" + mist.length + "</i>" : "") + "</h2>" +
+          (mist.length ? '<p class="cab-note">Задачи, в которых последний ответ был неверным. Решите их заново — после верного ответа задача уйдёт из списка.</p><div id="mistList"></div>'
+            : '<p class="cab-note">Ошибок нет — все последние ответы верные.</p>') + "</section>";
+        if (mist.length) fillMistakes(mist, nums, home);
+      }
     };
 
     var fillMistakes = function (mist, nums, home) {
       var box = document.getElementById("mistList"), byNo = {};
       nums.forEach(function (n) { byNo[n.no] = n; });
-      var need = {}; mist.forEach(function (m) { need[m.no] = 1; });
-      Promise.all(Object.keys(need).map(function (no) {
-        return fetch(home + "data/" + no + ".json").then(function (r) { return r.json(); }).catch(function () { return []; })
-          .then(function (l) { var m = {}; l.forEach(function (t) { m[t.id] = t; }); return [no, m]; });
-      })).then(function (res) {
-        var data = {}; res.forEach(function (x) { data[x[0]] = x[1]; });
-        box.innerHTML = mist.slice(0, 100).map(function (m) {
-          var n = byNo[m.no] || { lab: m.no, title: "", slug: "zadanie-" + m.no + "/", an: "", own: false };
-          var t = (data[m.no] || {})[m.id];
-          var tmp = document.createElement("div"); tmp.innerHTML = t ? t.html : "";
-          tmp.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });
-          var own = m.src && m.src !== "fipi";
-          var href = home + (own && n.an ? n.an : n.slug) + "#t" + m.id;
-          var snip = tmp.textContent.trim() ? tmp.innerHTML : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + m.id);
-          return '<a class="mist" data-id="' + esc(m.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
+      taskData(home, mist).then(function (data) {
+        listUI(box, mist.slice(0, 300).map(function (m) {
+          var n = byNo[m.no] || { lab: m.no, title: "", slug: "zadanie-" + m.no + "/", an: "" };
+          var own = m.src && m.src !== "fipi", href = home + (own && n.an ? n.an : n.slug) + "#t" + m.id;
+          var snip = snippet((data[m.no] || {})[m.id], (own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + m.id);
+          return { no: String(n.lab), html: '<a class="mist" data-id="' + esc(m.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
             '<span class="mist-t tex">' + snip + "</span>" +
-            '<span class="mist-a">ваш ответ: ' + esc(m.answer || "—") + "</span><span class=\"mist-go\">Решить заново →</span></a>";
-        }).join("");
-        if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).catch(function () {});
+            '<span class="mist-a">ваш ответ: ' + esc(m.answer || "—") + "</span><span class=\"mist-go\">Решить заново →</span></a>" };
+        }));
       });
     };
 
+    if (/^#(cabPlus|cabMist)$/.test(location.hash)) showView("mist");
+    else if (ss("mb-cab-view")) showView(ss("mb-cab-view"));
+    window.addEventListener("hashchange", function () { if (/^#(cabPlus|cabMist)$/.test(location.hash)) showView("mist", true); });
     drawTabs(); load();
 
     document.getElementById("cabOut").onclick = function () {
