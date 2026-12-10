@@ -868,9 +868,27 @@
     document.addEventListener("click", function (e) {
       var b = e.target.closest("[data-buy]"); if (!b) return;
       if (!token()) { location.href = ROOT + "vhod/?next=" + encodeURIComponent("/plus/"); return; }
-      msg.textContent = "Онлайн-оплата подключается и заработает в ближайшие дни. Если хотите Plus уже сейчас — напишите на почту из раздела «Контакты».";
-      msg.classList.add("on");
+      var u0 = me();
+      if (u0 && u0.plus_forever) { msg.textContent = "У вас уже есть matbank Plus навсегда."; return; }
+      b.disabled = true; msg.textContent = "Открываем страницу оплаты ЮKassa…";
+      api("/api/plus/buy", { method: "POST" }).then(function (j) { location.href = j.url; })
+        .catch(function (er) { msg.textContent = er.message; b.disabled = false; });
     });
+    // вернулись со страницы оплаты: ждём, пока ЮKassa подтвердит платёж
+    if (/[?&]pay=1/.test(location.search) && token()) {
+      var tries = 0;
+      msg.textContent = "Проверяем оплату…";
+      var buyBox = document.getElementById("buy"); if (buyBox) buyBox.scrollIntoView({ block: "start" });
+      var poll = function () {
+        api("/api/plus/pay-status").then(function (j) {
+          ls("mb-user", JSON.stringify(j.user)); paintHeader(); showState(j.user);
+          if (j.user.plus_forever) { msg.innerHTML = '<b>Оплата прошла — matbank Plus подключён навсегда.</b> <a href="' + ROOT + 'kabinet/#cabPlus">Открыть кабинет</a>'; return; }
+          if (++tries < 15) setTimeout(poll, 3000);
+          else msg.textContent = "Платёж ещё не подтверждён. Если деньги списались, Plus включится в течение нескольких минут — обновите страницу. Если нет — напишите на почту из раздела «Контакты».";
+        }).catch(function () { if (++tries < 15) setTimeout(poll, 3000); });
+      };
+      poll();
+    }
   }
 
   /* ---------- админ-панель ---------- */
