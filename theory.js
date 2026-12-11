@@ -237,5 +237,26 @@
     paint();
   };
 
-  document.querySelectorAll(".tw[data-w]").forEach(function (b) { if (W[b.dataset.w]) W[b.dataset.w](b); });
+  var init = function (root) { root.querySelectorAll(".tw[data-w]").forEach(function (b) { if (W[b.dataset.w] && !b.dataset.on) { b.dataset.on = 1; W[b.dataset.w](b); } }); };
+  init(document);
+
+  /* полная теория — только с matbank Plus: забираем её у API и вставляем вместо замка */
+  var lock = document.getElementById("thPlus"), API = document.body.getAttribute("data-api");
+  if (!lock || !API) return;
+  var tok = null; try { tok = localStorage.getItem("mb-token"); } catch (e) {}
+  if (!tok) return;
+  var msg = document.getElementById("thMsg");
+  fetch(API + "/api/theory?key=" + encodeURIComponent(lock.dataset.key), { headers: { Authorization: "Bearer " + tok } })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { st: r.status, j: j }; }); })
+    .then(function (x) {
+      if (x.st === 200 && x.j.html) {
+        lock.innerHTML = x.j.html;
+        init(lock);
+        if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([lock]).catch(function () {});
+        else window.addEventListener("load", function () { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([lock]); });
+        if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+      } else if (x.st === 403 && msg) {
+        msg.innerHTML = "Вы вошли, но Plus пока не подключён. Он открывается один раз и навсегда.";
+      }
+    }).catch(function () { if (msg) msg.textContent = "Не удалось связаться с сервером — обновите страницу."; });
 })();
