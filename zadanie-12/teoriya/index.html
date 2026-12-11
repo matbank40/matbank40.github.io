@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f3f5">
+<script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m&&t==="dark")m.setAttribute("content","#0e1013")})();</script>
+<title>Теория к заданию 12 ЕГЭ по профильной математике: наибольшее и наименьшее значение функции с нуля — с анимациями и примерами | Матбанк</title>
+<meta name="description" content="Теория к заданию 12 ЕГЭ по профильной математике простыми словами: формула, все типы задач банка ФИПИ, ловушки и интерактивные картинки. Сразу можно потренироваться на задачах с проверкой.">
+
+<link rel="canonical" href="https://matbank.ru/zadanie-12/teoriya/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Теория к заданию 12 ЕГЭ по профильной математике: наибольшее и наименьшее значение функции с нуля — с анимациями и примерами">
+<meta property="og:description" content="Теория к заданию 12 ЕГЭ по профильной математике простыми словами: формула, все типы задач банка ФИПИ, ловушки и интерактивные картинки. Сразу можно потренироваться на задачах с проверкой.">
+<meta property="og:url" content="https://matbank.ru/zadanie-12/teoriya/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Матбанк">
+<meta name="application-name" content="Матбанк">
+<meta name="apple-mobile-web-app-title" content="Матбанк">
+
+
+<link rel="icon" href="../../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../../brand/logo-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="../../brand/logo-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../../brand/logo-192.png">
+<link rel="manifest" href="../../brand/site.webmanifest">
+<link rel="apple-touch-icon" href="../../brand/apple-touch-icon.png">
+<meta property="og:image" content="https://matbank.ru/brand/og.png">
+<link rel="stylesheet" href="../../style.css?v=4899100f">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Теория к заданию 12 ЕГЭ по профильной математике", "educationalLevel": "11 класс", "inLanguage": "ru", "learningResourceType": "Lesson", "isAccessibleForFree": true, "about": "Наибольшее и наименьшее значение функции"}</script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]]},options:{enableMenu:false,ignoreHtmlClass:"no-tex",processHtmlClass:"sol|tex"},svg:{fontCache:"global",scale:1.05},startup:{typeset:true}};</script>
+<script defer src="../../mathjax/tex-mml-svg.js"></script>
+</head>
+
+
+<body class="k-theory" data-exam="ege" data-root="../../" data-home="../../" data-api="https://api.matbank.ru">
+<div class="wrap">
+<header class="bar">
+  <div class="brand">
+    <a class="logo" href="../../" title="Матбанк — банк задач ЕГЭ"><img src="../../brand/logo-128.png" width="40" height="40" alt="Матбанк"><span class="lt">Банк задач</span></a>
+    <details class="exsw">
+      <summary aria-label="Выбрать экзамен и предмет"><span class="exs-full">ЕГЭ · Профиль</span><span class="exs-short">ЕГЭ</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="exmenu" role="menu">
+        <div class="exg"><div class="exg-h">ЕГЭ</div>
+          <a role="menuitem" href="../.././" class="on" aria-current="true">Математика · профиль</a><span class="soon-i">Математика · база<i>скоро</i></span><span class="soon-i">Русский язык<i>скоро</i></span><span class="soon-i">Физика<i>скоро</i></span><span class="soon-i">Химия<i>скоро</i></span>
+        </div>
+      </div>
+    </details>
+  </div>
+  <nav><a class="np" href="../../#part1">Часть 1</a><a class="np" href="../../#part2">Часть 2</a><a class="hot" href="../../trenirovka/">Тренировка</a><a class="nv" href="../../variant/">Вариант</a><a class="nsr" href="../../poisk/" aria-label="Поиск задач" title="Поиск задач"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Поиск</span></a><span class="soc"><a class="round" href="https://vk.ru/matbank" target="_blank" rel="noopener" aria-label="Мы ВКонтакте" title="ВКонтакте">VK</a><a class="round" href="https://t.me/matbankru" target="_blank" rel="noopener" aria-label="Мы в Телеграме" title="Телеграм">TG</a></span><a class="acct" id="acct" href="../../vhod/"><span class="acct-ava" aria-hidden="true"></span><span class="acct-t">Войти</span></a><button class="ntf" id="ntfBtn" type="button" aria-label="Уведомления" title="Уведомления" aria-expanded="false" aria-controls="shade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><i class="ntf-n" id="ntfN" hidden></i></button>
+    <button class="thm" type="button" aria-label="Тёмная тема" title="Тёмная тема"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
+    <button class="thm wnt" type="button" data-winter hidden aria-label="Зимнее оформление" title="Зимнее оформление: снег и гирлянда"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/><path d="M9.6 3.8 12 6.2l2.4-2.4M9.6 20.2 12 17.8l2.4 2.4M3.6 10.2l3.3.9-.9-3.3M20.4 13.8l-3.3-.9.9 3.3M6 16.2l.9-3.3-3.3.9M18 7.8l-.9 3.3 3.3-.9"/></g></svg></button>
+    <button class="mbtn" type="button" id="menuBtn" aria-label="Меню" aria-controls="drawer" aria-expanded="false"><i></i><i></i><i></i></button></nav>
+</header>
+
+
+<div class="th tex">
+<section class="card th-head">
+  <a class="btn ghost" href="../">← Задачи № 12</a>
+  <p class="th-kick">Теория к заданию № 12</p>
+  <h1>Наибольшее и наименьшее значение с нуля</h1>
+  <p class="th-lead">Здесь производную уже надо посчитать по формулам. Но схема всегда одна и та же: производная, нули, знаки.</p>
+</section>
+
+<section class="card th-sec" id="idea">
+  <h2>Главное: на вершине производная равна нулю</h2>
+  <p>Вспомните № 8: там, где график поворачивает, — на вершине горы или на дне ямы — производная равна нулю. Значит, чтобы найти вершину, решаем уравнение $y'=0$.</p>
+  <figure class="sc" data-ms="3000">
+    <div class="sc-stage">
+      <svg viewBox="0 0 460 232" style="max-width:520px" aria-label="Знаки производной вокруг максимума и минимума">
+        <path d="M20 180 C80 100, 110 50, 150 50 C200 50, 240 170, 300 170 C350 170, 400 100, 440 40" class="ln" data-s="1"/>
+        <line x1="20" y1="200" x2="440" y2="200" class="ln thin" data-s="2"/>
+        <circle cx="150" cy="200" r="5" class="dot" data-s="2"/><circle cx="300" cy="200" r="5" class="dot" data-s="2"/>
+        <text x="80" y="196" text-anchor="middle" class="t hl" data-s="3">+</text><text x="225" y="196" text-anchor="middle" class="t red" data-s="3">−</text><text x="380" y="196" text-anchor="middle" class="t hl" data-s="3">+</text>
+        <circle cx="150" cy="50" r="6" class="dot hl" data-s="4"/><text x="150" y="32" text-anchor="middle" class="t hl" data-s="4">максимум</text>
+        <circle cx="300" cy="170" r="6" class="dot" style="fill:#e3000f" data-s="5"/><text x="300" y="226" text-anchor="middle" class="t red" data-s="5">минимум</text>
+      </svg>
+    </div>
+    <figcaption class="sc-cap">
+      <p data-s="1">График функции с вершиной и ямой.</p>
+      <p data-s="2">Нули производной — точки, где касательная горизонтальна. Отмечаем их на прямой.</p>
+      <p data-s="3">Расставляем знаки производной: подставляем любое число из каждого промежутка.</p>
+      <p data-s="4">Плюс сменился на минус — рост сменился спадом: это <b>точка максимума</b>.</p>
+      <p data-s="5">Минус сменился на плюс — <b>точка минимума</b>.</p>
+    </figcaption>
+  </figure>
+  <table class="th-tab">
+    <tr><td>$(x^n)'=nx^{n-1}$</td><td>$(\sqrt x)'=\dfrac1{2\sqrt x}$</td><td>$(\ln x)'=\dfrac1x$</td></tr>
+    <tr><td>$(e^x)'=e^x$</td><td>$(\sin x)'=\cos x$</td><td>$(\cos x)'=-\sin x$</td></tr>
+  </table>
+</section>
+
+
+<div id="thPlus" data-key="th_ege_12">
+<section class="card th-lock">
+  <span class="plus-chip">Plus</span>
+  <h2>Дальше — вся теория с matbank Plus</h2>
+  <p class="th-lock-lead">Все типы задач № 12 с пошаговыми анимациями и разбором ловушек.</p>
+  <ol class="th-lock-list"><li>Точка максимума или минимума</li><li>Наибольшее или наименьшее значение на отрезке</li><li>Функции с логарифмом</li><li>Ловушки</li></ol>
+  <div class="th-lock-go">
+    <a class="btn plus" href="../../plus/">Открыть Plus за 200 ₽ навсегда</a>
+    <a class="btn ghost" href="../../kabinet/#ref">Бесплатно за 4 друзей</a>
+  </div>
+  <p class="th-lock-msg" id="thMsg">Уже есть Plus? <a href="../../vhod/?next=/zadanie-12/teoriya/">Войдите</a> — теория откроется здесь же.</p>
+</section>
+</div>
+
+</div>
+<section class="card th-sec" id="sam">
+  <h2>Реши сам</h2>
+  <p>Задачи из банка ФИПИ — по одной на каждый тип. Введите ответ и нажмите «Проверить». Не получается — откройте решение.</p>
+  <div class="doc no-tex th-tasks">
+  
+  <article class="task" id="t47384A" data-a="OA==" data-no="12" data-part="1" data-src="fipi" data-sol="lock">
+    <span class="idx th-type">Минимум</span>
+    <div class="body"><p>Найдите точку минимума функции <math><mstyle displaystyle="true"> <semantics> <mrow> <mi>y</mi><mo>=</mo><msup> <mi>x</mi> <mn>2</mn> </msup> <mtext> </mtext><mo>−</mo><mn>28</mn><mi>x</mi><mo>+</mo><mn>96</mn><mo>⋅</mo><mi>ln</mi><mi>x</mi><mo>+</mo><mn>31</mn> </mrow> </semantics> </mstyle></math>.</p>
+      <div class="tools">
+        <input class="ans" type="text" inputmode="decimal" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к задаче 1"><button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>
+        <button class="pill sol-btn" type="button" aria-expanded="false">Решение</button>
+      </div>
+      <div class="sol" hidden></div>
+    </div>
+  </article>
+  
+  <article class="task" id="tA3D342" data-a="MjU2" data-no="12" data-part="1" data-src="fipi" data-sol="lock">
+    <span class="idx th-type">Максимум</span>
+    <div class="body"><p>Найдите точку максимума функции <math> <semantics> <mrow> <mi>y</mi><mo>=</mo><mn>15</mn><mo>+</mo><mn>24</mn><mi>x</mi><mo>−</mo><msup> <mi>x</mi> <mrow> <mfrac> <mn>3</mn> <mn>2</mn> </mfrac> </mrow> </msup> <mo>.</mo> </mrow> </semantics> </math></p>
+      <div class="tools">
+        <input class="ans" type="text" inputmode="decimal" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к задаче 2"><button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>
+        <button class="pill sol-btn" type="button" aria-expanded="false">Решение</button>
+      </div>
+      <div class="sol" hidden></div>
+    </div>
+  </article>
+  
+  <article class="task" id="t76054F" data-a="MTk=" data-no="12" data-part="1" data-src="fipi" data-sol="lock">
+    <span class="idx th-type">Наименьшее</span>
+    <div class="body"><p>Найдите наименьшее значение функции</p> <p><math><mstyle displaystyle="true"><mrow><mi>y</mi><mo>=</mo><mn>10</mn><mi>cos</mi><mi>x</mi><mo>+</mo><mn>14</mn><mi>x</mi><mo>+</mo><mn>9</mn></mrow></mstyle></math> </p> <p>на отрезке <math><mstyle displaystyle="true"><mrow><mfenced close="]" open="["><mrow><mn>0</mn><mo>;</mo><mtext> </mtext><mfrac><mrow><mtext>3π</mtext></mrow><mn>2</mn></mfrac></mrow></mfenced></mrow></mstyle></math>.</p>
+      <div class="tools">
+        <input class="ans" type="text" inputmode="decimal" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к задаче 3"><button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>
+        <button class="pill sol-btn" type="button" aria-expanded="false">Решение</button>
+      </div>
+      <div class="sol" hidden></div>
+    </div>
+  </article>
+  
+  <article class="task" id="tDF0B44" data-a="NDA=" data-no="12" data-part="1" data-src="fipi" data-sol="lock">
+    <span class="idx th-type">Наибольшее</span>
+    <div class="body"><p>Найдите наибольшее значение функции</p> <p><math><mstyle displaystyle="true"> <semantics> <mrow> <mi>y</mi><mo>=</mo><mi>ln</mi><msup> <mrow> <mrow><mo>(</mo> <mrow> <mi>x</mi><mo>+</mo><mn>9</mn> </mrow> <mo>)</mo></mrow> </mrow> <mn>5</mn> </msup> <mo>−</mo><mn>5</mn><mi>x</mi> </mrow> </semantics> </mstyle></math></p> <p>на отрезке <math><mstyle displaystyle="true"> <semantics> <mrow> <mrow><mo>[</mo> <mrow> <mo>−</mo><mtext> </mtext><mn>8,5</mn><mo>;</mo><mtext> </mtext><mn>0</mn> </mrow> <mo>]</mo></mrow> </mrow> </semantics> </mstyle></math>.</p>
+      <div class="tools">
+        <input class="ans" type="text" inputmode="decimal" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к задаче 4"><button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>
+        <button class="pill sol-btn" type="button" aria-expanded="false">Решение</button>
+      </div>
+      <div class="sol" hidden></div>
+    </div>
+  </article>
+  
+  </div>
+</section>
+<section class="card th-cta">
+  <div><b>Разобрались? Закрепите на всём банке</b><span>69 задач № 12 с ответами и решениями. После 10–15 задач тип узнаётся с первой строки.</span></div>
+  <a class="btn red" href="../">Все задачи № 12</a>
+  <a class="btn ghost" href="../../trenirovka/">Тренировка</a>
+</section>
+
+
+
+<footer>
+  <div class="brandline"><b>Матбанк</b> — бесплатный банк задач ЕГЭ по профильной математике, matbank.ru</div>
+  <div>Задания — открытый банк ФИПИ, fipi.ru · <a href="#" data-tour>Как пользоваться сайтом</a> · <a href="#" data-feedback>Отзыв и поддержка</a></div>
+  <div class="legal"><a href="../../novosti/">Новости</a> · <a href="../../plus/">matbank Plus</a> · <a href="../../oferta/">Оферта</a> · <a href="../../kontakty/">Контакты и реквизиты</a> · <a href="../../soglashenie/">Пользовательское соглашение</a> · <a href="../../konfidencialnost/">Политика обработки персональных данных</a> · <a href="../../soglasie/">Согласие на обработку данных</a></div>
+</footer>
+</div>
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" aria-label="Меню" aria-hidden="true">
+  <div class="dr-head"><a class="logo" href="../../"><img src="../../brand/logo-128.png" width="34" height="34" alt=""><span>Банк задач</span></a><button class="dr-x" type="button" aria-label="Закрыть меню">×</button></div>
+  <div class="dr-acct" id="drAcct">
+    <div class="dr-hi">Решайте с сохранением прогресса</div>
+    <p>Статистика по номерам и работа над ошибками — на любом устройстве.</p>
+    <a class="btn red" href="../../vhod/">Войти</a>
+  </div>
+  <div class="dr-sec">
+    <div class="dr-h">ЕГЭ · Профиль</div>
+    <a href="../../">Все номера</a><a href="../../#part1">Часть 1 · краткий ответ</a><a href="../../#part2">Часть 2 · развёрнутый ответ</a>
+    <a href="../../trenirovka/">Тренировка</a><a href="../../variant/">Вариант</a><a href="../../poisk/">Поиск задач</a>
+  </div>
+  <div class="dr-sec"><button class="dr-thm" type="button" data-thm>Тёмная тема<i data-thm-state>выкл</i></button><button class="dr-thm" type="button" data-winter hidden>Зимнее оформление<i data-winter-state>вкл</i></button></div>
+  <div class="dr-sec">
+    <div class="dr-h">Экзамены и предметы</div>
+    <div class="dr-g"><span class="dr-gl">ЕГЭ</span>
+      <a href="../../" class="on">Математика · профиль</a><span class="dr-soon">Математика · база<i>скоро</i></span><span class="dr-soon">Русский язык<i>скоро</i></span><span class="dr-soon">Физика<i>скоро</i></span><span class="dr-soon">Химия<i>скоро</i></span>
+    </div>
+  </div>
+  <div class="dr-sec dr-misc">
+    <a href="#" data-tour>Как пользоваться сайтом</a><a href="#" data-feedback>Отзыв и поддержка</a>
+    <a href="https://vk.ru/matbank" target="_blank" rel="noopener">Мы ВКонтакте</a><a href="https://t.me/matbankru" target="_blank" rel="noopener">Канал в Телеграме</a>
+  </div>
+  <div class="dr-docs"><a href="../../soglashenie/">Соглашение</a><a href="../../konfidencialnost/">Политика данных</a><a href="../../soglasie/">Согласие</a></div>
+</aside>
+
+<div class="notice" id="notice" data-id="1796923940" hidden>
+  <div class="notice-box" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+    <button class="notice-x" type="button" aria-label="Закрыть">×</button>
+    
+    <div class="nb-body">
+    <p class="nb-kicker">Большое обновление</p>
+    <h2 id="notice-title">Решения второй части и matbank Plus</h2>
+    <p class="nb-lead">Самое главное — коротко. Подробности в новости.</p>
+    <ul class="notice-list"><li><b>Решения к № 13–19</b><span>по шагам, с рисунками и графиками.</span></li><li><b>Оценка по критериям ФИПИ</b><span>баллы за вариант считаются сами.</span></li><li><b>matbank Plus</b><span>работа над ошибками, слабые номера и прогноз балла. 200 ₽ навсегда или бесплатно за 4 друзей.</span></li><li><b>Телефон и PDF</b><span>клавиатура не сворачивается, PDF на iPhone с рисунками.</span></li></ul>
+    <div class="notice-actions">
+      <a class="btn red notice-go" href="https://matbank.ru/novosti/#dekabr-2026">Читать новость</a>
+      <button class="btn ghost notice-ok" type="button">Понятно</button>
+    </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="shade-bg" id="shadeBg" hidden></div>
+<section class="shade" id="shade" role="dialog" aria-modal="true" aria-labelledby="shadeT" hidden>
+  <div class="shade-in">
+    <header class="shade-h"><h2 id="shadeT">Уведомления</h2><span class="shade-c" id="shadeC"></span><button class="shade-x" type="button" aria-label="Закрыть">×</button></header>
+    <ol class="shade-list" id="shadeList"></ol>
+    <footer class="shade-f"><a href="../../novosti/">Все новости</a><span>Новости раньше всех —</span><a href="https://t.me/matbankru" target="_blank" rel="noopener">Телеграм</a><a href="https://vk.ru/matbank" target="_blank" rel="noopener">ВКонтакте</a></footer>
+  </div>
+  <button class="shade-grip" type="button" aria-label="Свернуть"><i></i></button>
+</section>
+<script type="application/json" id="ntfData">[{"btn": "\u0427\u0438\u0442\u0430\u0442\u044c \u043d\u043e\u0432\u043e\u0441\u0442\u044c", "d": "2026-12-10", "id": "n1796923940", "li": [["\u0420\u0435\u0448\u0435\u043d\u0438\u044f \u043a \u2116 13\u201319", "\u043f\u043e \u0448\u0430\u0433\u0430\u043c, \u0441 \u0440\u0438\u0441\u0443\u043d\u043a\u0430\u043c\u0438 \u0438 \u0433\u0440\u0430\u0444\u0438\u043a\u0430\u043c\u0438."], ["\u041e\u0446\u0435\u043d\u043a\u0430 \u043f\u043e \u043a\u0440\u0438\u0442\u0435\u0440\u0438\u044f\u043c \u0424\u0418\u041f\u0418", "\u0431\u0430\u043b\u043b\u044b \u0437\u0430 \u0432\u0430\u0440\u0438\u0430\u043d\u0442 \u0441\u0447\u0438\u0442\u0430\u044e\u0442\u0441\u044f \u0441\u0430\u043c\u0438."], ["matbank Plus", "\u0440\u0430\u0431\u043e\u0442\u0430 \u043d\u0430\u0434 \u043e\u0448\u0438\u0431\u043a\u0430\u043c\u0438, \u0441\u043b\u0430\u0431\u044b\u0435 \u043d\u043e\u043c\u0435\u0440\u0430 \u0438 \u043f\u0440\u043e\u0433\u043d\u043e\u0437 \u0431\u0430\u043b\u043b\u0430. 200 \u20bd \u043d\u0430\u0432\u0441\u0435\u0433\u0434\u0430 \u0438\u043b\u0438 \u0431\u0435\u0441\u043f\u043b\u0430\u0442\u043d\u043e \u0437\u0430 4 \u0434\u0440\u0443\u0437\u0435\u0439."], ["\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0438 PDF", "\u043a\u043b\u0430\u0432\u0438\u0430\u0442\u0443\u0440\u0430 \u043d\u0435 \u0441\u0432\u043e\u0440\u0430\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f, PDF \u043d\u0430 iPhone \u0441 \u0440\u0438\u0441\u0443\u043d\u043a\u0430\u043c\u0438."]], "p": ["\u0421\u0430\u043c\u043e\u0435 \u0433\u043b\u0430\u0432\u043d\u043e\u0435 \u2014 \u043a\u043e\u0440\u043e\u0442\u043a\u043e. \u041f\u043e\u0434\u0440\u043e\u0431\u043d\u043e\u0441\u0442\u0438 \u0432 \u043d\u043e\u0432\u043e\u0441\u0442\u0438."], "t": "\u0420\u0435\u0448\u0435\u043d\u0438\u044f \u0432\u0442\u043e\u0440\u043e\u0439 \u0447\u0430\u0441\u0442\u0438 \u0438 matbank Plus", "url": "https://matbank.ru/novosti/#dekabr-2026"}, {"btn": "", "d": "2026-11-24", "id": "w7fc0623e", "p": ["\u041d\u043e\u0432\u043e\u0435: \u0441\u0432\u043e\u0439 \u0432\u0430\u0440\u0438\u0430\u043d\u0442 \u043f\u043e \u0441\u0441\u044b\u043b\u043a\u0435, \u043f\u043e\u0438\u0441\u043a \u0437\u0430\u0434\u0430\u0447 \u0438 \u0442\u0451\u043c\u043d\u0430\u044f \u0442\u0435\u043c\u0430"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-17", "id": "wd13b0f68", "p": ["\u0424\u0418\u041f\u0418 \u0443\u0442\u0432\u0435\u0440\u0434\u0438\u043b \u0434\u0435\u043c\u043e\u0432\u0435\u0440\u0441\u0438\u044e \u0415\u0413\u042d-2027: \u0432 \u043f\u0440\u043e\u0444\u0438\u043b\u044c\u043d\u043e\u0439 \u043c\u0430\u0442\u0435\u043c\u0430\u0442\u0438\u043a\u0435 \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f 19 \u0437\u0430\u0434\u0430\u043d\u0438\u0439, \u043a\u0430\u043a \u0432 2026 \u0433\u043e\u0434\u0443"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-15", "id": "wf2adf6b0", "p": ["\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b \u0447\u0435\u0440\u0442\u0435\u0436\u0438 \u0438 \u0433\u0440\u0430\u0444\u0438\u043a\u0438 \u043a \u0430\u043d\u0430\u043b\u043e\u0433\u0430\u043c \u2116 1, 3, 8 \u0438 11 \u2014 \u043a\u0430\u043a \u0432 \u0431\u0430\u043d\u043a\u0435 \u0424\u0418\u041f\u0418"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-14", "id": "w4bcadab4", "p": ["\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b \u0430\u043d\u0430\u043b\u043e\u0433\u0438 \u043a \u2116 12 \u2014 140 \u0437\u0430\u0434\u0430\u0447 \u043d\u0430 \u043d\u0430\u0438\u0431\u043e\u043b\u044c\u0448\u0435\u0435 \u0438 \u043d\u0430\u0438\u043c\u0435\u043d\u044c\u0448\u0435\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-14", "id": "w44cf357e", "p": ["\u0424\u043e\u0440\u043c\u0443\u043b\u044b \u0432 \u0437\u0430\u0434\u0430\u0447\u0430\u0445 \u0424\u0418\u041f\u0418 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u043a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u2014 \u0447\u0438\u0442\u0430\u044e\u0442\u0441\u044f \u0442\u0430\u043a \u0436\u0435 \u0447\u0451\u0442\u043a\u043e, \u043a\u0430\u043a \u0442\u0435\u043a\u0441\u0442"], "t": "", "url": ""}, {"btn": "", "d": "2026-11-10", "id": "w771fb9d5", "p": ["\u041f\u043e\u044f\u0432\u0438\u043b\u0430\u0441\u044c \u00ab\u0422\u0440\u0435\u043d\u0438\u0440\u043e\u0432\u043a\u0430\u00bb: \u043f\u043e\u0434\u0431\u043e\u0440\u043a\u0438 \u043f\u043e \u043d\u043e\u043c\u0435\u0440\u0430\u043c \u0438 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0430\u043c"], "t": "", "url": ""}]</script>
+
+<script type="application/json" id="feedback-cfg">{"form": "https://docs.google.com/forms/d/e/1FAIpQLSfk8qkyZtyb1VnC-lulrfS0cYvLjJ6jmQoBvs1UGTUdvaqzrA/viewform?usp=publish-editor", "tg": "https://t.me/matbankru", "vk": "https://vk.me/matbank"}</script>
+<script src="../../site.js?v=4899100f"></script>
+<script src="../../account.js?v=4899100f"></script>
+<script src="../../theory.js?v=4899100f"></script>
+
+
+
+</body>
+</html>
