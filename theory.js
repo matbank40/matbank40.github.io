@@ -27,26 +27,32 @@
       nav.querySelectorAll("[data-go]").forEach(function (b) { if (b.dataset.go !== "again") b.classList.toggle("on", +b.dataset.go <= n); });
     };
     var stop = function () { clearTimeout(timer); timer = null; };
-    var play = function (from) {
-      stop(); show(from || 1);
-      var next = function () {
-        if (step >= max) { stop(); return; }
-        timer = setTimeout(function () { show(step + 1); next(); }, +fig.dataset.ms || 2600);
-      };
-      next();
+    var seen = false, manual = false;
+    var tick = function () {   // следующий шаг через паузу; идёт только пока сценка целиком на экране
+      stop();
+      if (step >= max || !seen) return;
+      timer = setTimeout(function () { show(step + 1); tick(); }, +fig.dataset.ms || 2600);
     };
+    var play = function (from) { manual = false; played = true; show(from || 1); tick(); };
     nav.addEventListener("click", function (e) {
       var b = e.target.closest("[data-go]"); if (!b) return;
-      if (b.dataset.go === "again") play(1); else { stop(); show(+b.dataset.go); }
+      if (b.dataset.go === "again") play(1); else { manual = true; stop(); show(+b.dataset.go); }
     });
     if (reduce) { show(max); return; }
     show(0);
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (en) { if (en.isIntersecting && !played) { played = true; play(1); io.disconnect(); } });
-      }, { threshold: 0.45 });
-      io.observe(fig);
-    } else play(1);
+    if (!("IntersectionObserver" in window)) { seen = true; play(1); return; }
+    new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        var vh = window.innerHeight || 800, h = en.intersectionRect.height;
+        // «видно»: сценка почти целиком в окне (или занимает почти весь экран, если выше него)
+        var now = en.isIntersecting && (en.intersectionRatio >= 0.9 || h >= vh * 0.85);
+        if (now === seen) return;
+        seen = now;
+        if (!seen) { stop(); return; }                 // ушла с экрана — ставим на паузу
+        if (!played) setTimeout(function () { if (seen && !played) play(1); }, 400);   // первый раз — с самого начала
+        else if (!manual) tick();                      // вернулись — продолжаем с того же шага
+      });
+    }, { threshold: [0, .1, .2, .3, .4, .5, .6, .7, .8, .85, .9, .95, 1] }).observe(fig);
   };
 
   var init = function (root) { root.querySelectorAll("figure.sc").forEach(function (f) { if (!f.dataset.on) { f.dataset.on = 1; scene(f); } }); };
