@@ -4,7 +4,6 @@
    Сценка сама проигрывается, когда попадает на экран; внизу — точки шагов и «Ещё раз». */
 (function () {
   "use strict";
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var scene = function (fig) {
     var all = fig.querySelectorAll("[data-s],[data-h],[data-x]"), max = 1;
@@ -38,7 +37,6 @@
       var b = e.target.closest("[data-go]"); if (!b) return;
       if (b.dataset.go === "again") play(1); else { manual = true; stop(); show(+b.dataset.go); }
     });
-    if (reduce) { show(max); return; }
     show(0);
     if (!("IntersectionObserver" in window)) { seen = true; play(1); return; }
     new IntersectionObserver(function (es) {

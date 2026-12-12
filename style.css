@@ -1958,5 +1958,6 @@ a.cab-tile span:after { content: " →"; }
 .sc .ln.red { stroke: #e3000f; stroke-width: 3.4; }
 .sc .ln.mut { stroke: var(--dim); }
 .sc .fl.red { fill: #e3000f; fill-opacity: .12; }
-@media (prefers-reduced-motion: reduce) { .sc .ln.draw { stroke-dashoffset: 0; } }
+/* «уменьшить движение» в системе: шаги всё равно идут по очереди, только без сдвигов и прорисовки */
+@media (prefers-reduced-motion: reduce) { .sc [data-s] { transform: none !important; } .sc .ln.draw { stroke-dasharray: none; stroke-dashoffset: 0; } }
 .sc .dot.red { fill: #e3000f; } .sc .t.mut { fill: var(--mute); }
