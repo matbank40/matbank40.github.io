@@ -35,7 +35,7 @@
     var play = function (from) { manual = false; played = true; show(from || 1); tick(); };
     nav.addEventListener("click", function (e) {
       var b = e.target.closest("[data-go]"); if (!b) return;
-      if (b.dataset.go === "again") play(1); else { manual = true; stop(); show(+b.dataset.go); }
+      if (b.dataset.go === "again") play(1); else { manual = played = true; stop(); show(+b.dataset.go); }
     });
     show(0);
     if (!("IntersectionObserver" in window)) { seen = true; play(1); return; }
