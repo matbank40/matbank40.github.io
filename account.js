@@ -456,7 +456,7 @@
     var sendLink = function (em, btn) {
       if (!isMail(em)) { say("Проверьте адрес почты.", true); return; }
       busy(btn, true, "Отправляем…");
-      api("/api/email/start", { method: "POST", body: { email: em } }).then(function () {
+      api("/api/email/start", { method: "POST", body: { email: em, ref: refCode() || undefined } }).then(function () {
         busy(btn, false); sentTo = em;
         login.querySelectorAll('[data-v="sent"] [data-email]').forEach(function (x) { x.textContent = em; });
         show("sent"); countdown();
@@ -504,7 +504,7 @@
       if (pw !== fSet.password2.value) { say("Пароли не совпадают.", true); fSet.password2.focus(); return; }
       if (isNew && !consentOk(fSet)) return;
       busy(btn, true, isNew ? "Создаём аккаунт…" : "Сохраняем…");
-      api("/api/email/finish", { method: "POST", body: { t: linkT, password: pw, name: fSet.name.value.trim(), consent: isNew } })
+      api("/api/email/finish", { method: "POST", body: { t: linkT, password: pw, name: fSet.name.value.trim(), consent: isNew, ref: refCode() || undefined } })
         .then(done).catch(function (err) { busy(btn, false); say(err.message, true); });
     });
 
@@ -634,15 +634,15 @@
         for (var i = 0; i < rr.goal; i++) steps += "<i" + (i < got ? ' class="on"' : "") + "></i>";
         refBox.innerHTML = '<section class="card cab-sec ref-sec" id="ref"><h2>Пригласить друзей</h2>' +
           (r.forever ? '<p class="ref-lead ref-done"><span class="plus-chip">Plus</span> Готово: ' + r.counted + (r.counted % 10 >= 2 && r.counted % 10 <= 4 && (r.counted % 100 < 12 || r.counted % 100 > 14) ? " друга пришли" : " друзей пришли") + " по вашей ссылке, Plus открыт <b>навсегда</b>. Приглашайте дальше — друзья получат по " + dni(rr.new_days) + " Plus.</p>"
-            : '<p class="ref-lead">Пригласите <b>' + rr.goal + " друзей</b> — и matbank Plus откроется <b>навсегда</b>, бесплатно. Друг должен зайти по вашей ссылке и войти через Яндекс ID; он сам получит " + dni(rr.new_days) + " Plus в подарок.</p>" +
+            : '<p class="ref-lead">Пригласите <b>' + rr.goal + " друзей</b> — и matbank Plus откроется <b>навсегда</b>, бесплатно. Друг должен перейти по вашей ссылке и зарегистрироваться — через Яндекс, VK или почту; он сам получит " + dni(rr.new_days) + " Plus в подарок.</p>" +
               '<div class="ref-prog"><div class="ref-steps">' + steps + "</div><span><b>" + got + " из " + rr.goal + "</b> " + (rr.goal - got === 1 ? "— остался один друг" : "друзей") + "</span></div>") +
           '<div class="ref-link"><input id="refUrl" readonly value="' + esc(r.link) + '" aria-label="Ваша ссылка">' +
           '<button class="btn plus" type="button" id="refCopy">Скопировать</button>' +
           (navigator.share ? '<button class="btn ghost" type="button" id="refShare">Поделиться</button>' : "") + "</div>" +
           '<div class="ref-stats"><div><b>' + r.visits + "</b><span>перешли по ссылке</span></div><div><b>" + r.invited +
-          "</b><span>зарегистрировались через Яндекс</span></div><div><b>" + (r.forever ? "∞" : Math.max(rr.goal - got, 0)) + "</b><span>" + (r.forever ? "Plus навсегда" : "осталось до Plus навсегда") + "</span></div></div>" +
+          "</b><span>зарегистрировались</span></div><div><b>" + (r.forever ? "∞" : Math.max(rr.goal - got, 0)) + "</b><span>" + (r.forever ? "Plus навсегда" : "осталось до Plus навсегда") + "</span></div></div>" +
           list +
-          '<p class="cab-note">Засчитываются только новые аккаунты через Яндекс ID: регистрация по почте не считается. За сутки засчитывается до ' + rr.cap + " друзей. Ссылка действует 30 дней с момента перехода.</p></section>";
+          '<p class="cab-note">Засчитываются только новые аккаунты. За сутки засчитывается до ' + rr.cap + " друзей. Ссылка действует 30 дней с момента перехода.</p></section>";
         var inp = document.getElementById("refUrl");
         inp.addEventListener("focus", function () { inp.select(); });
         document.getElementById("refCopy").onclick = function () {
