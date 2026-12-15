@@ -34,8 +34,7 @@
 .eg .archive-grid .tile{min-height:174px}
 .eg .archive-grid .name{font-size:clamp(23px,3vw,32px);font-weight:700}
 .eg .archive-grid .open:focus-visible::after{outline:3px solid var(--link);outline-offset:3px}
-.eg .back{display:inline-block;font-size:15px;color:var(--link);text-decoration:none;font-weight:600;margin-bottom:12px}
-.eg .back:hover{text-decoration:underline}
+.eg .back{margin-bottom:16px}
 .eg .row .vans{color:var(--ink2);line-height:1.35}
 .eg .vans input{width:18px;height:18px;flex-shrink:0;margin:0;accent-color:var(--accent)}
 .eg .task{scroll-margin-top:0}
@@ -84,6 +83,7 @@
 <main class="eg">
 <section id="archive">
   <div class="card page-head">
+    <a class="btn ghost back" href="../">← Все номера</a>
     <div class="eyebrow">Профильная математика · 11 класс</div>
     <h1>Варианты ЕГКР</h1>
     <p class="lead" style="margin-bottom:0">Выберите вариант, чтобы решить его на сайте или скачать в PDF.</p>
@@ -103,7 +103,7 @@
       <div class="foot"><a class="open" href="#v953" aria-label="Открыть вариант 953">Открыть →</a></div>
     </div></div></section><section data-set="951" aria-label="Вариант 951" hidden>
   <div class="card page-head">
-    <a class="back" href="#archive">← Все варианты ЕГКР</a>
+    <a class="btn ghost back" href="#archive">← Все варианты ЕГКР</a>
     <div class="eyebrow">ЕГКР · 15 декабря 2026</div>
     <h1>Вариант 951</h1>
     <div class="row">
@@ -131,7 +131,7 @@
 <article class="task" id="tv951-19" data-no="19" data-part="2" data-src="egkr" data-a="" data-a2="0LApINCd0LXRgi4gICDQsSkg0JTQsC4gICDQsikgNjU2MS4="><a class="idx" aria-label="Задание 19" href="#tv951-19">19</a><div class="body"><div class="qt tex">Юра записывает шестизначное число без нулей. Полина заменяет одну из четырёх внутренних цифр знаком «+» и складывает получившиеся числа. Например, из 123456 можно получить 123 + 56 = 179.<br>а) Может ли результат быть равен 1101?<br>б) Если число Юры кратно 11, может ли результат тоже быть кратен 11?<br>в) Сколько разных чисел, кратных 9, может записать Юра, чтобы при замене четвёртой цифры результат тоже делился на 9?</div><div class="tools"><button class="pill crit-btn" type="button" aria-expanded="false">Оценить</button><button class="pill sol-btn" type="button" aria-expanded="false">Решение</button><button class="pill draw-btn" type="button" aria-pressed="false">Черновик</button><button class="report" type="button">Нашли ошибку?</button></div><div class="crit" hidden></div><div class="sol sol-in" hidden><div class="sol-head">Решение</div><div class="tex"><p><b>а)</b> Если остаются трёхзначное и двузначное числа, их сумма не больше 999 + 99 = 1098. Если четырёхзначное и однозначное — не меньше 1111 + 1 = 1112. Число 1101 лежит между этими границами.</p><p><b>б)</b> Пример — 111221 = 11 · 10111. Заменяем четвёртую цифру и получаем 111 + 21 = 132 = 11 · 12.</p><p><b>в)</b> По признаку делимости на 9 сумма всех шести цифр и сумма оставшихся пяти должны делиться на 9. Удалённая цифра может быть только девяткой. </p><p>Первые три цифры и пятую выбираем произвольно от 1 до 9. Для каждой такой четвёрки есть ровно одна последняя цифра от 1 до 9, дополняющая сумму до кратной 9. </p><p>Почему последняя цифра определяется однозначно? Среди цифр от 1 до 9 каждый остаток по модулю 9 встречается ровно один раз. Если уже набрана сумма, кратная 9, ставим девятку.</p><p>$$9\cdot9\cdot9\cdot9=9^4=6561.$$</p><p><b>Ответ:</b> а) Нет.   б) Да.   в) 6561.</p></div></div></div></article>
 </div></section><section data-set="953" aria-label="Вариант 953" hidden>
   <div class="card page-head">
-    <a class="back" href="#archive">← Все варианты ЕГКР</a>
+    <a class="btn ghost back" href="#archive">← Все варианты ЕГКР</a>
     <div class="eyebrow">ЕГКР · 15 декабря 2026</div>
     <h1>Вариант 953</h1>
     <div class="row">
