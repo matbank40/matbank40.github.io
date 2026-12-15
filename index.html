@@ -30,6 +30,14 @@
 <link rel="stylesheet" href="style.css?v=80c9917c">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://matbank.ru/#site", "name": "Матбанк", "alternateName": ["matbank", "matbank.ru", "Мат банк", "Матбанк ЕГЭ"], "url": "https://matbank.ru/", "inLanguage": "ru", "potentialAction": {"@type": "SearchAction", "target": "https://matbank.ru/poisk/?q={search_term_string}", "query-input": "required name=search_term_string"}}, {"@type": "Organization", "name": "Матбанк", "alternateName": "matbank.ru", "url": "https://matbank.ru/", "logo": "https://matbank.ru/brand/logo-128.png"}]}</script>
 
+<style>
+.hero .actions .egkr-link { color:var(--link); }
+@media(max-width:600px){
+  .hero .actions { display:grid; grid-template-columns:1fr 1.2fr; gap:10px; }
+  .hero .actions .btn { padding:12px 4px; font-size:14px; text-align:center; }
+  .hero .actions .egkr-link {grid-column:1 / -1;}
+}
+</style>
 </head>
 
 
@@ -60,8 +68,9 @@
   <p>Матбанк — все 1148 задач открытого банка ФИПИ, разложенные по номерам ЕГЭ 2027. Решайте на сайте, проверяйте ответы и скачивайте подборки в PDF.</p>
   
   <div class="actions">
-    <a class="btn red" href="trenirovka/">Тренировка<span class="new">новое</span></a>
+    <a class="btn red" href="trenirovka/">Тренировка</a>
     <a class="btn" href="variant/">Собрать вариант</a>
+    <a class="btn ghost egkr-link" href="egkr/">ЕГКР · 15 декабря</a>
     <a class="btn ghost" href="#part1">Часть 1</a>
     <a class="btn ghost" href="#part2">Часть 2</a>
   </div>
