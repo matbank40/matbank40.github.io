@@ -307,19 +307,21 @@
 
   function lockedSolution(task, btn, box) {
     if (!box.hasAttribute("hidden")) { showBox(box, btn, false); return; }
-    if (box.getAttribute("data-ok")) { showBox(box, btn, true); return; }
+    if (box.getAttribute("data-ok") && task.dataset.src !== "egkr" && solToken()) { showBox(box, btn, true); return; }
     if (!SOL_API) { box.innerHTML = lockCard(task, "soon"); showBox(box, btn, true); return; }
     var tk = solToken();
     if (!tk) { box.innerHTML = lockCard(task, "login"); showBox(box, btn, true); return; }
     box.innerHTML = '<p class="wait sol-wait">Загружаем решение…</p>'; showBox(box, btn, true);
-    fetch(SOL_API + "/api/sol?id=" + encodeURIComponent(task.id.replace(/^t/, "")), { headers: { Authorization: "Bearer " + tk } })
+    var solId = task.dataset.solId || task.id.replace(/^t/, "");
+    fetch(SOL_API + "/api/sol?id=" + encodeURIComponent(solId), { cache: "no-store", headers: { Authorization: "Bearer " + tk } })
       .then(function (r) {
-        if (r.status === 401) { try { localStorage.removeItem("mb-token"); } catch (e) {} throw "login"; }
+        if (r.status === 401) { try { if (solToken() === tk) { localStorage.removeItem("mb-token"); localStorage.removeItem("mb-user"); } } catch (e) {} throw "login"; }
         if (!r.ok) throw "err";
         return r.json();
       })
       .then(function (j) {
-        var html = j && j.sol && j.sol[task.id.replace(/^t/, "")];
+        if (tk !== solToken()) throw "login";
+        var html = j && j.sol && j.sol[solId];
         if (!html) { box.innerHTML = '<p class="wait">Решение к этой задаче появится позже.</p>'; return; }
         box.innerHTML = '<div class="sol-head">Решение</div>' + html;
         box.setAttribute("data-ok", "1");
