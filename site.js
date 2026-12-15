@@ -227,9 +227,13 @@
     else v = v + k;
     i.value = v;
     i.scrollLeft = i.scrollWidth;
-    var out = i.closest(".task").querySelector(".verdict");
-    if (out) { out.textContent = ""; out.className = "verdict"; }
+    i.dispatchEvent(new Event("input", { bubbles: true }));
   }
+  document.addEventListener("input", function (e) {
+    if (!e.target.matches || !e.target.matches(".task .ans")) return;
+    var out = e.target.closest(".task").querySelector(".verdict");
+    if (out) { out.textContent = ""; out.className = "verdict"; }
+  });
   if (TOUCH) {
     document.addEventListener("click", function (e) {
       var t = e.target;
@@ -702,6 +706,8 @@
         '<button type="button" class="pill" data-vpick="' + n.no + '" aria-haspopup="dialog">Выбрать самому</button></span></div>';
     };
     var render = function () {
+      clearScore();
+      document.getElementById("vkeys").hidden = true;
       var html = "";
       nums.forEach(function (n) {
         var t = byId(n.no, vs.pick[n.no]); if (!t) return;
@@ -718,6 +724,8 @@
     var renderSlot = function (no) {
       var n = nums.filter(function (x) { return x.no === no; })[0], t = byId(no, vs.pick[no]), el = box.querySelector('[data-slot="' + no + '"]');
       if (!n || !t || !el) return render();
+      clearScore();
+      document.getElementById("vkeys").hidden = true;
       el.innerHTML = vbar(n, t) + taskHtml(n, t);
       typeset(el);
       var c = vcode(); $code.innerHTML = "Код варианта: <b>" + c + "</b>"; document.getElementById("vcodePrint").textContent = c;
@@ -740,6 +748,7 @@
       if (on) document.getElementById("vanswers").checked = false;
       var kt = on && vs.test;
       box.classList.toggle("vtest-on", kt);
+      document.getElementById("vres").hidden = kt;
       if (kt) document.getElementById("vroText").innerHTML = "<b>Контрольная работа.</b> Вариант собрал учитель: задачи поменять нельзя, проверки ответов нет — запишите решения и ответы, проверит учитель. Вариант можно скачать или распечатать.";
     };
     document.getElementById("vown").addEventListener("click", function () { vs.test = false; document.getElementById("vtest").checked = false; box.classList.remove("vtest-on"); lock(false); fresh(); window.scrollTo({ top: 0, behavior: "smooth" }); });
@@ -904,6 +913,10 @@
     document.getElementById("vdl").addEventListener("click", download);
     // итог варианта: первичные и тестовые баллы
     var $out = document.getElementById("vresOut");
+    var clearScore = function () { $out.textContent = ""; };
+    box.addEventListener("input", function (e) { if (e.target.matches(".ans")) clearScore(); });
+    box.addEventListener("mb:score", clearScore);
+    document.getElementById("vtest").closest("label").title = "По ссылке ученики не увидят ответы и решения. Работу проверяет учитель.";
     document.getElementById("vscore").addEventListener("click", function () {
       var kt = box.classList.contains("vtest-on"), r = scoreVariant(box, kt);
       var html = '<div class="vres-big"><div><b>' + r.prim + "</b><span>из " + (kt ? r.p1max : r.max) + " первичных</span></div>" +
@@ -922,7 +935,11 @@
     document.getElementById("vprint").addEventListener("click", function () {
       printWithKeys(box, document.getElementById("vkeys"), document.getElementById("vanswers").checked);
     });
+    var loadingVariant = function (busy) {
+      document.querySelectorAll("#vform button, #vform input, #vscore").forEach(function (b) { b.disabled = busy; });
+    };
     drawSrc();
+    loadingVariant(true);
     box.innerHTML = '<p class="wait" style="padding:24px 0">Собираю вариант…</p>';
     Promise.all(nums.map(function (n) { return load(n.no); })).then(function (ls) {
       nums.forEach(function (n, i) { lists[n.no] = ls[i]; });
@@ -935,6 +952,7 @@
         nums.forEach(function (n) { if (!vs.pick[n.no] && pool(n.no).length) vs.pick[n.no] = rnd(pool(n.no)).id; });
       }
       if (ok) { lock(owned().indexOf(idsStr()) < 0); render(); } else fresh();
+      loadingVariant(false);
     }).catch(function () {
       box.innerHTML = '<p class="wait" style="padding:24px 0">Не удалось загрузить задания. Обновите страницу.</p>';
     });
@@ -947,7 +965,8 @@
     var sst = { src: SS.map(function (x) { return x.key; }) };
     var $q = document.getElementById("sQ"), $sum = document.getElementById("sSum"), $sl = document.getElementById("sList"),
       $mb = document.getElementById("sMoreBox"), $ss = document.getElementById("sSrc");
-    var IDX = null, found = [], sshown = 0;
+    var IDX = null, found = [], sshown = 0, searchId = 0, paging = false;
+    var moreButton = document.getElementById("sMore"), moreLabel = moreButton.textContent;
     var nOfS = function (no) { return SN.filter(function (n) { return n.no === no; })[0]; };
     var drawSS = function () {
       $ss.innerHTML = SS.map(function (x) {
@@ -966,14 +985,28 @@
       }).filter(Boolean);
     };
     var run = function (q, push) {
+      var id = ++searchId;
+      paging = false;
+      moreButton.disabled = false;
+      moreButton.textContent = moreLabel;
+      $mb.hidden = true;
+      $sl.hidden = true;
+      $sl.innerHTML = "";
+      found = [];
+      sshown = 0;
       q = (q || "").trim();
       if (push) { try { history.replaceState(null, "", location.pathname + (q ? "?q=" + encodeURIComponent(q) : "")); } catch (e) {} }
-      if (!q) { $sum.hidden = true; $sl.hidden = true; $mb.hidden = true; return; }
+      if (!q) { $sum.hidden = true; return; }
       var tk = tokens(q);
       var go = function () {
+        if (id !== searchId) return;
+        // Коды ФИПИ могут состоять только из цифр или только из букв.
+        if (/^[0-9a-f]{6}$/i.test(q) && IDX.some(function (r) { return r[1].toUpperCase() === q.toUpperCase(); })) {
+          tk = [{ id: q.toUpperCase() }];
+        }
         var full = [], part = [], best = 0;
         IDX.forEach(function (r) {
-          if (sst.src.indexOf(r[2]) < 0) return;
+          if (!tk.length || sst.src.indexOf(r[2]) < 0) return;
           var hit = 0;
           tk.forEach(function (t) { if (t.id ? r[1].toUpperCase() === t.id : t.test(r[3])) hit++; });
           if (hit === tk.length) full.push(r); else if (hit > 0) { if (hit > best) { best = hit; part = []; } if (hit === best) part.push(r); }
@@ -981,27 +1014,31 @@
         var exact = full.length > 0;
         found = exact ? full : (tk.length > 1 ? part : []);
         found.sort(function (a, b) { return a[0] - b[0]; });
-        sshown = 0;
         $sum.hidden = false;
         $sum.innerHTML = found.length
           ? (exact ? "Найдено: <b>" + found.length + "</b> " + word(found.length) : "Точных совпадений нет. Похожие задачи: <b>" + found.length + "</b>") +
             " · " + esc(q)
           : "Ничего не нашлось по запросу «" + esc(q) + "». Попробуйте другие слова или уберите числа.";
-        $sl.innerHTML = ""; $sl.hidden = !found.length;
-        more();
+        $sl.hidden = !found.length;
+        if (found.length) more();
       };
       if (IDX) go();
       else {
         $sum.hidden = false; $sum.textContent = "Ищу…";
         fetch("../data/search.json").then(function (r) { return r.json(); }).then(function (d) { IDX = d; go(); })
-          .catch(function () { $sum.textContent = "Не удалось загрузить поиск. Обновите страницу."; });
+          .catch(function () { if (id === searchId) $sum.textContent = "Не удалось загрузить поиск. Обновите страницу."; });
       }
     };
     var word = function (n) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "задача" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "задачи" : "задач"; };
     var more = function () {
+      if (paging || sshown >= found.length) return;
+      var id = searchId;
+      paging = true;
+      moreButton.disabled = true;
       var part = found.slice(sshown, sshown + 20);
       var need = part.map(function (r) { return r[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
       Promise.all(need.map(load)).then(function () {
+        if (id !== searchId) return;
         var h = "";
         part.forEach(function (r) {
           var n = nOfS(r[0]), t = (cache[r[0]] || []).filter(function (x) { return x.id === r[1]; })[0];
@@ -1012,6 +1049,15 @@
         typeset($sl);
         sshown += part.length;
         $mb.hidden = sshown >= found.length;
+        moreButton.textContent = moreLabel;
+      }).catch(function () {
+        if (id !== searchId) return;
+        $mb.hidden = false;
+        moreButton.textContent = "Не удалось загрузить задачи. Повторить";
+      }).then(function () {
+        if (id !== searchId) return;
+        paging = false;
+        moreButton.disabled = false;
       });
     };
     sform.addEventListener("submit", function (e) { e.preventDefault(); run($q.value, true); });
@@ -1076,8 +1122,7 @@
         : (av ? "всего подходит " + av : "нет задач — выберите другой источник") + (numOf(st.no) ? " · " + numOf(st.no).title : "");
     };
     var nOf = function (no) { var n = numOf(no); return { no: no, lab: n.lab, slug: n.slug, part: n.part, title: n.title }; };
-    var pick = function (list) { return list.filter(function (t) { return st.src.indexOf(t.src || "fipi") >= 0; }); };
-    var srcNames = function () { return SRC.filter(function (s) { return st.src.indexOf(s.key) >= 0; }).map(function (s) { return s.name; }).join(", "); };
+    var trainingId = 0;
     var show = function (html, sum) {
       $sum.innerHTML = sum; $sum.hidden = false;
       $list.innerHTML = html || '<p class="wait" style="padding:24px 0">Под эти условия задач нет.</p>';
@@ -1087,9 +1132,19 @@
     };
     var run = function (all) {
       if (!st.src.length) { $avail.textContent = "Выберите хотя бы один источник"; return; }
+      var id = ++trainingId, no = st.no, count = st.count, sources = st.src.slice();
+      var pick = function (list) { return list.filter(function (t) { return sources.indexOf(t.src || "fipi") >= 0; }); };
+      var srcNames = function () { return SRC.filter(function (s) { return sources.indexOf(s.key) >= 0; }).map(function (s) { return s.name; }).join(", "); };
+      var fail = function () {
+        if (id === trainingId) $list.innerHTML = '<p class="wait" style="padding:24px 0">Не удалось загрузить задания. Обновите страницу.</p>';
+      };
+      $sum.hidden = true;
+      $print.disabled = true;
+      document.getElementById("trKeys").hidden = true;
       $list.hidden = false; $list.innerHTML = '<p class="wait" style="padding:24px 0">Собираю…</p>';
-      if (st.no === "all") {
+      if (no === "all") {
         Promise.all(NUMS.map(function (n) { return load(n.no); })).then(function (lists) {
+          if (id !== trainingId) return;
           var html = "", k = 0;
           NUMS.forEach(function (n, i) {
             var l = pick(lists[i]); if (!l.length) return;
@@ -1099,15 +1154,15 @@
         }).catch(fail);
         return;
       }
-      load(st.no).then(function (list) {
+      load(no).then(function (list) {
+        if (id !== trainingId) return;
         var l = pick(list);
-        if (!all) l = shuffle(l).slice(0, st.count);
-        var n = nOf(st.no);
+        if (!all) l = shuffle(l).slice(0, count);
+        var n = nOf(no);
         show(l.map(function (t, i) { return taskHtml(n, t, i + 1, true); }).join(""),
           "<b>№ " + (n.lab || n.no) + " · " + esc(n.title) + "</b> · " + l.length + " " + word(l.length) + " · " + esc(srcNames()) + (all ? "" : " · в случайном порядке"));
       }).catch(fail);
     };
-    var fail = function () { $list.innerHTML = '<p class="wait" style="padding:24px 0">Не удалось загрузить задания. Обновите страницу.</p>'; };
     var word = function (n) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "задача" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "задачи" : "задач"; };
 
     tr.addEventListener("click", function (e) {

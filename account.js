@@ -34,7 +34,7 @@
     return fetch(API + path, { method: opt.method || "GET", headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
-          if (r.status === 401 && t) setUser(null, null);
+          if (r.status === 401 && t && token() === t) setUser(null, null);
           if (!r.ok) { var e = new Error(j.error || "Сервер недоступен"); e.status = r.status; throw e; }
           return j;
         });
@@ -911,8 +911,13 @@
         ps.innerHTML = "<span>Вы вошли как <b>" + esc(u.name || "ученик") + "</b>. Открыть Plus можно ниже.</span>";
       }
     };
-    showState(token() ? me() : null);
-    if (token()) api("/api/me").then(function (j) { ls("mb-user", JSON.stringify(j.user)); paintHeader(); showState(j.user); }).catch(function () {});
+    var plusToken = token(), returning = new URLSearchParams(location.search).get("pay") === "1";
+    showState(plusToken ? me() : null);
+    // При возврате из ЮKassa профиль уже приходит вместе со статусом платежа.
+    if (plusToken && !returning) api("/api/me").then(function (j) {
+      if (token() !== plusToken) return;
+      ls("mb-user", JSON.stringify(j.user)); paintHeader(); showState(j.user);
+    }).catch(function () { if (!token()) showState(null); });
     document.addEventListener("click", function (e) {
       var b = e.target.closest("[data-buy]"); if (!b) return;
       if (!token()) { location.href = ROOT + "vhod/?next=" + encodeURIComponent("/plus/"); return; }
@@ -923,17 +928,27 @@
         .catch(function (er) { msg.textContent = er.message; b.disabled = false; });
     });
     // вернулись со страницы оплаты: ждём, пока ЮKassa подтвердит платёж
-    if (/[?&]pay=1/.test(location.search) && token()) {
+    if (returning && plusToken) {
       var tries = 0;
       msg.textContent = "Проверяем оплату…";
       var buyBox = document.getElementById("buy"); if (buyBox) buyBox.scrollIntoView({ block: "start" });
       var poll = function () {
+        if (token() !== plusToken) { msg.textContent = "Аккаунт изменился. Обновите страницу для проверки оплаты."; return; }
         api("/api/plus/pay-status").then(function (j) {
+          if (token() !== plusToken) { msg.textContent = "Аккаунт изменился. Обновите страницу для проверки оплаты."; return; }
           ls("mb-user", JSON.stringify(j.user)); paintHeader(); showState(j.user);
           if (j.user.plus_forever) { msg.innerHTML = '<b>Оплата прошла — matbank Plus подключён навсегда.</b> <a href="' + ROOT + 'kabinet/#cabPlus">Открыть кабинет</a>'; return; }
           if (++tries < 15) setTimeout(poll, 3000);
           else msg.textContent = "Платёж ещё не подтверждён. Если деньги списались, Plus включится в течение нескольких минут — обновите страницу. Если нет — напишите на почту из раздела «Контакты».";
-        }).catch(function () { if (++tries < 15) setTimeout(poll, 3000); });
+        }).catch(function (err) {
+          if (err.status === 401 && !token()) {
+            showState(null);
+            msg.textContent = "Войдите снова в аккаунт, с которого оплачивали Plus.";
+            return;
+          }
+          if (++tries < 15) setTimeout(poll, 3000);
+          else msg.textContent = "Не удалось проверить оплату. Обновите страницу позже. Если деньги списались, не платите повторно.";
+        });
       };
       poll();
     }
