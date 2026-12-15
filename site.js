@@ -1517,6 +1517,13 @@
       bg = document.getElementById("shadeBg"), dataEl = document.getElementById("ntfData");
   if (!btn || !sh || !dataEl) return;
   var items = []; try { items = JSON.parse(dataEl.textContent || "[]"); } catch (e) { return; }
+  if (!items.some(function (it) { return it.id === "egkr-15-12-2026"; })) {
+    items.unshift({
+      id: "egkr-15-12-2026", d: "2026-12-15", t: "ЕГКР 15 декабря · варианты 951 и 953",
+      p: ["Проверьте ответы первой части и посмотрите разборы всех 38 задач. Условия и решения можно скачать отдельно."],
+      url: "/novosti/#egkr-15-12-2026", btn: "К новости и вариантам"
+    });
+  }
   var KEY = "mb-ntf-seen", MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   var raw = ls(KEY), seen = {};
