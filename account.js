@@ -696,7 +696,7 @@
       paint();
     };
     function egkrTask(item, base) {
-      var m = /^v(951|953)-(1[0-9]|[1-9])$/.exec(item.id);
+      var m = /^v(95[1-7])-(1[0-9]|[1-9])$/.exec(item.id);
       if (!m) return null;
       return { href: base + "egkr/#t" + item.id, label: "ЕГКР 15 декабря · Вариант " + m[1] + " · Задание " + m[2] };
     }
