@@ -343,6 +343,35 @@
     if (btn) setTimeout(function () { task.scrollIntoView({ block: "center" }); btn.click(); }, 300);
   })();
 
+  // прямая ссылка на задачу: формулы дорисовываются после прокрутки и сдвигают страницу —
+  // возвращаемся к задаче, пока человек сам не начал листать
+  (function () {
+    var run = 0, stop = function () { run++; };
+    ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (n) { window.addEventListener(n, stop, { passive: true, capture: true }); });
+    function target() {
+      var el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+      return el && el.matches("article.task") ? el : null;
+    }
+    function hold() {
+      var id = ++run, fix = function () {
+        var el = id === run && target(); if (!el) return;
+        var top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        if (Math.abs(el.getBoundingClientRect().top - top) > 4) el.scrollIntoView({ behavior: "instant", block: "start" });
+      };
+      var later = function () { fix(); [300, 1000].forEach(function (t) { setTimeout(fix, t); }); };
+      var mj = window.MathJax && MathJax.startup && MathJax.startup.promise;
+      if (mj) mj.then(later, later); else later();
+    }
+    if (target()) {
+      var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      // «Назад» и обновление страницы: браузер сам вернёт прежнее место
+      if (!nav || nav.type === "navigate") {
+        if (document.readyState === "complete") hold(); else { var first = run; window.addEventListener("load", function () { if (run === first) hold(); }); }
+      }
+    }
+    if (document.body.classList.contains("k-egkr")) window.addEventListener("hashchange", function () { if (target()) hold(); });
+  })();
+
   function toggleSolution(task, btn) {
     var box = task.querySelector(".sol");
     if (task.getAttribute("data-sol") === "lock") { lockedSolution(task, btn, box); return; }

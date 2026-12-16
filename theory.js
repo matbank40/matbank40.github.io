@@ -384,7 +384,7 @@ function initQuick(root){
       if (x.st === 200 && x.j.html && currentUser()) {
         lock.innerHTML = x.j.html;
         init(lock);
-        mountShort(lock);
+        try { mountShort(lock); } catch (e) { if (window.console) console.error(e); }   // сбой интерактива не должен прятать формулы
         var tex = function () { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([lock]).catch(function () {}); };
         if (window.MathJax && MathJax.typesetPromise) tex(); else window.addEventListener("load", tex);
         if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
