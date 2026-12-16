@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Библиотека Циолковского</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: narrow reading column; catalog as a dated list (year in a mono margin), predictions as a 1880–1975 time ruler */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --fg:#17202C; --muted:#5B6576; --line:#D8DDE6;
+  --ink:#27449A; --ink-soft:#E3E9F8; --yes:#2C7A57; --part:#A66A12; --no:#8A93A3;
+  --f-display:"PT Serif",Georgia,"Times New Roman",serif; --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F141C;--surface:#161D28;--fg:#E5E9F0;--muted:#9AA4B5;--line:#2A3342;--ink:#93A9F2;--ink-soft:#1E2A47;--yes:#5CC093;--part:#E0A64A;--no:#7D8696;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F141C;--surface:#161D28;--fg:#E5E9F0;--muted:#9AA4B5;--line:#2A3342;--ink:#93A9F2;--ink-soft:#1E2A47;--yes:#5CC093;--part:#E0A64A;--no:#7D8696;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;padding-block:40px 64px;display:flex;flex-direction:column;gap:48px}
+h1,h2{font-family:var(--f-display);font-weight:700;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1}
+h2{font-size:clamp(24px,3.4vw,30px);line-height:1.2}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.lead{color:var(--muted);max-width:62ch;margin:0}
+header{display:flex;flex-direction:column;gap:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+.stat{border-top:2px solid var(--line);padding-top:10px;min-width:0}
+.stat b{display:block;font-family:var(--f-display);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.stat.acc{border-color:var(--ink)} .stat.acc b{color:var(--ink)}
+section{display:flex;flex-direction:column;gap:18px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.chip:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#q{flex:1 1 220px;min-width:0;font:15px var(--f-body);padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)}
+.list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.work{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.yr{font:600 15px var(--f-mono);color:var(--ink);font-variant-numeric:tabular-nums;padding-top:3px}
+.work h3{font-family:var(--f-display);font-size:19px;line-height:1.3;margin:0 0 4px}
+.work p{margin:0 0 8px;color:var(--fg);max-width:65ch}
+.meta{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--muted);align-items:center}
+.tag{font:500 12px var(--f-mono);background:var(--ink-soft);color:var(--ink);padding:2px 8px;border-radius:4px}
+.meta a{color:var(--ink)}
+.empty{color:var(--muted);padding:16px 0}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.chartbox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+svg text{font-family:var(--f-body)}
+#chart{display:block;width:100%;min-width:680px;height:auto}
+.note{font-size:13px;color:var(--muted);margin:0;max-width:70ch}
+.findings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.finding{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.finding b{font-family:var(--f-display);font-size:26px;color:var(--ink);display:block;font-variant-numeric:tabular-nums}
+.finding span{font-size:14px}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.findings{grid-template-columns:1fr}.work{grid-template-columns:56px minmax(0,1fr);gap:10px}}
+</style>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Научное наследие К.Э. Циолковского · Калуга</div>
+  <h1>Цифровая библиотека Циолковского</h1>
+  <p class="lead">Каталог 18 трудов Константина Эдуардовича Циолковского с 1881 по 1933 год и карта его технических идей: что из предсказанного сбылось и через сколько лет.</p>
+  <div class="stats">
+    <div class="stat"><b>18</b><span>трудов в каталоге</span></div>
+    <div class="stat"><b>15</b><span>написаны в Калуге</span></div>
+    <div class="stat"><b>11 из 16</b><span>идей уже сбылись</span></div>
+    <div class="stat acc"><b>≈ 46 лет</b><span>в среднем от идеи до воплощения</span></div>
+  </div>
+</header>
+<section aria-labelledby="cat">
+  <h2 id="cat">Каталог трудов</h2>
+  <div class="controls" id="themes" role="group" aria-label="Тема"></div>
+  <div class="controls"><input id="q" type="search" placeholder="Поиск по названию или содержанию" aria-label="Поиск"></div>
+  <div class="list" id="list"></div>
+</section>
+<section aria-labelledby="pred">
+  <h2 id="pred">Предсказал — сбылось</h2>
+  <p class="lead">Точка — год, когда идея описана в труде; линия ведёт к году её первого воплощения.</p>
+  <div class="legend"><span><i style="background:var(--yes)"></i>сбылось</span><span><i style="background:var(--part)"></i>сбылось частично</span><span><i style="background:var(--no)"></i>пока нет</span></div>
+  <div class="chartbox"><svg id="chart" role="img" aria-label="Годы предсказаний и их воплощения"></svg></div>
+  <div class="findings">
+    <div class="finding"><b>15 лет</b><span>в среднем ждали идеи в авиации (моноплан, реактивный самолёт)</span></div>
+    <div class="finding"><b>≈ 37 лет</b><span>— идеи ракетной техники (двигатель, топливо, ступени)</span></div>
+    <div class="finding"><b>≈ 62 года</b><span>— идеи пилотируемой космонавтики (спутник, полёт человека, выход, станция, Луна)</span></div>
+  </div>
+  <p class="note">При жизни Циолковского (до 1935 года) сбылись только 2 идеи из 11: свободнонесущий моноплан (1915) и жидкостный ракетный двигатель (1926). Воплощением считается первый образец, где идея применена на практике.</p>
+</section>
+<footer>Работа ученицы 11 «А» класса МБОУ «СОШ № 46» г. Калуги Яны Казакевич для городской конференции учащихся памяти А.Л. Чижевского, 2026. Тексты трудов можно найти в Национальной электронной библиотеке и в фондах Государственного музея истории космонавтики им. К.Э. Циолковского.</footer>
+</div>
+<script>
+const DATA = {"works": [{"year": 1881, "title": "Теория газов", "theme": "Физика", "text": "Первая научная работа: самостоятельно выведены основы кинетической теории газов. Русское физико-химическое общество отметило, что результаты уже известны науке, но оценило способности автора.", "place": "Боровск"}, {"year": 1882, "title": "Механика животного организма", "theme": "Биология", "text": "О том, как размеры тела и сила тяжести определяют строение и подвижность животных. Работа получила положительный отзыв физиолога И.М. Сеченова.", "place": "Боровск"}, {"year": 1883, "title": "Свободное пространство", "theme": "Космос", "text": "Научный дневник о мире без тяжести: описана невесомость и впервые высказана мысль о движении в пустоте за счёт отдачи выбрасываемого вещества. Опубликован лишь в 1954 году.", "place": "Боровск"}, {"year": 1892, "title": "Аэростат металлический управляемый", "theme": "Дирижабли", "text": "Проект цельнометаллического дирижабля с гофрированной оболочкой, объём которой можно менять при полёте.", "place": "Калуга"}, {"year": 1893, "title": "На Луне", "theme": "Фантастика", "text": "Научно-фантастическая повесть о пребывании на Луне: слабая тяжесть, отсутствие воздуха, долгие лунные сутки и резкие перепады температуры.", "place": "Калуга"}, {"year": 1894, "title": "Аэроплан, или Птицеподобная (авиационная) летательная машина", "theme": "Авиация", "text": "Схема моноплана с толстым свободнонесущим крылом, обтекаемым корпусом и двигателем внутреннего сгорания.", "place": "Калуга"}, {"year": 1895, "title": "Грёзы о Земле и небе и эффекты всемирного тяготения", "theme": "Космос", "text": "Описана идея искусственного спутника Земли и «башни» высотой до орбиты — прообраза космического лифта.", "place": "Калуга"}, {"year": 1903, "title": "Исследование мировых пространств реактивными приборами", "theme": "Ракеты", "text": "Главный труд: выведена формула Циолковского, обоснованы полёты в космос на ракете с жидким топливом — жидким водородом и кислородом.", "place": "Калуга"}, {"year": 1911, "title": "Исследование мировых пространств реактивными приборами (продолжение)", "theme": "Ракеты", "text": "Продолжение работы 1903 года в журнале «Вестник воздухоплавания» (1911–1912): полёт ракеты в атмосфере и за её пределами, управление ракетой, переносимость перегрузок.", "place": "Калуга"}, {"year": 1920, "title": "Вне Земли", "theme": "Фантастика", "text": "Повесть о полёте международного экипажа: орбитальная станция, оранжереи для пищи и кислорода, скафандры, шлюз и выход в открытый космос.", "place": "Калуга"}, {"year": 1924, "title": "Ракета в космическое пространство", "theme": "Ракеты", "text": "Переиздание работы 1903 года с дополнениями, выпущенное в Калуге после выхода книги Германа Оберта о ракетах.", "place": "Калуга"}, {"year": 1925, "title": "Монизм Вселенной", "theme": "Философия", "text": "Философский труд о единстве Вселенной, распространённости жизни в космосе и будущем расселении человечества за пределами Земли.", "place": "Калуга"}, {"year": 1925, "title": "Причина космоса", "theme": "Философия", "text": "Размышления о причине и устройстве мироздания и о месте разума во Вселенной.", "place": "Калуга"}, {"year": 1926, "title": "Исследование мировых пространств реактивными приборами (издание 1926 года)", "theme": "Ракеты", "text": "Переработанное издание с планом освоения космоса из 16 этапов — от реактивных самолётов до расселения в Солнечной системе.", "place": "Калуга"}, {"year": 1927, "title": "Сопротивление воздуха и скорый поезд", "theme": "Транспорт", "text": "Проект скоростного поезда, движущегося на воздушной подушке без колёс.", "place": "Калуга"}, {"year": 1929, "title": "Космические ракетные поезда", "theme": "Ракеты", "text": "Теория составной (многоступенчатой) ракеты: ступени-«вагоны» отбрасываются по мере расхода топлива, что позволяет достичь космической скорости.", "place": "Калуга"}, {"year": 1930, "title": "Реактивный аэроплан", "theme": "Авиация", "text": "Самолёт с реактивным двигателем для высотных и скоростных полётов.", "place": "Калуга"}, {"year": 1933, "title": "Альбом космических путешествий", "theme": "Космос", "text": "Рисунки-консультации к фильму «Космический рейс» (1936): невесомость, выход в открытый космос, ракета и станция.", "place": "Калуга"}], "ideas": [{"idea": "Невесомость и жизнь без тяжести", "year": 1883, "src": "Свободное пространство", "real": "Полёт Ю.А. Гагарина", "ryear": 1961, "status": "yes"}, {"idea": "Цельнометаллический дирижабль", "year": 1892, "src": "Аэростат металлический управляемый", "real": "Металлический дирижабль ZMC-2 (США)", "ryear": 1929, "status": "part"}, {"idea": "Моноплан со свободнонесущим крылом", "year": 1894, "src": "Аэроплан…", "real": "Самолёт Junkers J 1", "ryear": 1915, "status": "yes"}, {"idea": "Полёт человека на Луну", "year": 1893, "src": "На Луне", "real": "«Аполлон-11»", "ryear": 1969, "status": "yes"}, {"idea": "Искусственный спутник Земли", "year": 1895, "src": "Грёзы о Земле и небе…", "real": "«Спутник-1»", "ryear": 1957, "status": "yes"}, {"idea": "Космический лифт («башня» до орбиты)", "year": 1895, "src": "Грёзы о Земле и небе…", "real": "", "ryear": null, "status": "no"}, {"idea": "Жидкостный ракетный двигатель", "year": 1903, "src": "Исследование мировых пространств…", "real": "Ракета Р. Годдарда", "ryear": 1926, "status": "yes"}, {"idea": "Топливо: жидкий водород и кислород", "year": 1903, "src": "Исследование мировых пространств…", "real": "Ступень Centaur (США)", "ryear": 1963, "status": "yes"}, {"idea": "Полёт человека в космос", "year": 1903, "src": "Исследование мировых пространств…", "real": "«Восток-1», Ю.А. Гагарин", "ryear": 1961, "status": "yes"}, {"idea": "Выход в открытый космос в скафандре", "year": 1920, "src": "Вне Земли", "real": "А.А. Леонов, «Восход-2»", "ryear": 1965, "status": "yes"}, {"idea": "Орбитальная станция с оранжереей", "year": 1920, "src": "Вне Земли", "real": "«Салют-1» с оранжереей «Оазис»", "ryear": 1971, "status": "yes"}, {"idea": "Замкнутая система жизнеобеспечения", "year": 1920, "src": "Вне Земли", "real": "Эксперимент «БИОС-3» (Красноярск)", "ryear": 1972, "status": "part"}, {"idea": "Расселение людей в космосе", "year": 1925, "src": "Монизм Вселенной", "real": "", "ryear": null, "status": "no"}, {"idea": "Поезд на воздушной подушке", "year": 1927, "src": "Сопротивление воздуха и скорый поезд", "real": "Судно на воздушной подушке SR.N1", "ryear": 1959, "status": "part"}, {"idea": "Многоступенчатая ракета", "year": 1929, "src": "Космические ракетные поезда", "real": "Ракета Р-7", "ryear": 1957, "status": "yes"}, {"idea": "Реактивный самолёт", "year": 1930, "src": "Реактивный аэроплан", "real": "Самолёт He 178", "ryear": 1939, "status": "yes"}]};
+const themes=['Все',...new Set(DATA.works.map(w=>w.theme))];
+let cur='Все';
+const $=s=>document.querySelector(s);
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function chips(){ $('#themes').innerHTML=themes.map(t=>`<button class="chip" id="t-${themes.indexOf(t)}" aria-pressed="${t===cur}">${esc(t)}</button>`).join('');
+  themes.forEach((t,i)=>document.getElementById('t-'+i).onclick=()=>{cur=t;chips();render()}); }
+function render(){ const q=$('#q').value.trim().toLowerCase();
+  const rows=DATA.works.filter(w=>(cur==='Все'||w.theme===cur)&&(!q||(w.title+' '+w.text).toLowerCase().includes(q)));
+  $('#list').innerHTML=rows.length?rows.map(w=>`<article class="work"><div class="yr">${w.year}</div><div><h3>${esc(w.title)}</h3><p>${esc(w.text)}</p><div class="meta"><span class="tag">${esc(w.theme)}</span><span>${esc(w.place)}</span><a href="https://rusneb.ru/search/?q=${encodeURIComponent('Циолковский '+w.title.replace(/\s*\(.*\)/,''))}" target="_blank" rel="noopener">Найти в НЭБ ↗</a></div></div></article>`).join(''):'<div class="empty">Ничего не найдено. Измените запрос или выберите тему «Все».</div>'; }
+function chart(){ const css=getComputedStyle(document.documentElement), c=v=>css.getPropertyValue(v).trim();
+  const ideas=[...DATA.ideas].sort((a,b)=>a.year-b.year), L=300, R=90, W=920, rowH=26, top=34, H=top+ideas.length*rowH+10, y0=1880, y1=1980;
+  const x=y=>L+(y-y0)/(y1-y0)*(W-L-R); const col={yes:c('--yes'),part:c('--part'),no:c('--no')};
+  let s=`<rect width="${W}" height="${H}" fill="${c('--surface')}"/>`;
+  for(let y=y0;y<=y1;y+=10){s+=`<line x1="${x(y)}" x2="${x(y)}" y1="${top-8}" y2="${H-6}" stroke="${c('--line')}"/><text x="${x(y)}" y="${top-14}" font-size="11" text-anchor="middle" fill="${c('--muted')}">${y}</text>`}
+  s+=`<line x1="${x(1935)}" x2="${x(1935)}" y1="${top-8}" y2="${H-6}" stroke="${c('--ink')}" stroke-dasharray="4 4"/><text x="${x(1935)+4}" y="${H-10}" font-size="11" fill="${c('--ink')}">1935</text>`;
+  ideas.forEach((d,i)=>{const yy=top+i*rowH+rowH/2, k=col[d.status];
+    s+=`<text x="${L-10}" y="${yy+4}" font-size="12" text-anchor="end" fill="${c('--fg')}">${esc(d.idea)}</text>`;
+    if(d.ryear){s+=`<line x1="${x(d.year)}" x2="${x(d.ryear)}" y1="${yy}" y2="${yy}" stroke="${k}" stroke-width="3"/><circle cx="${x(d.ryear)}" cy="${yy}" r="5" fill="${k}"/><text x="${x(d.ryear)+9}" y="${yy+4}" font-size="11" fill="${c('--muted')}">${d.ryear} · ${d.ryear-d.year} л.</text>`}
+    else s+=`<line x1="${x(d.year)}" x2="${x(y1)}" y1="${yy}" y2="${yy}" stroke="${k}" stroke-width="2" stroke-dasharray="3 5"/>`;
+    s+=`<circle cx="${x(d.year)}" cy="${yy}" r="5" fill="${c('--surface')}" stroke="${k}" stroke-width="2.5"><title>${esc(d.idea)}: ${d.year} («${esc(d.src)}»)${d.ryear?' → '+d.ryear+', '+esc(d.real):' → пока не воплощено'}</title></circle>`;});
+  const el=$('#chart'); el.setAttribute('viewBox',`0 0 ${W} ${H}`); el.innerHTML=s; }
+$('#q').addEventListener('input',render); chips(); render(); chart();
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',chart);new MutationObserver(chart).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
+</script>
+
+</body></html>
