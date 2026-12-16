@@ -443,7 +443,6 @@
   };
 
   /* ---------- Приглашения ---------- */
-  var Rf = { shown: 20 };
   LOAD.refs = function () {
     wait("refs");
     api("/api/admin/refs").then(drawRefs).catch(function (e) { fail("refs", e); });
@@ -462,24 +461,26 @@
           (x.plus_until >= FOREVER && x.counted >= goal ? '<span class="adm-pl forever">навсегда</span>' : '<span class="adm-steps">' + steps + "</span> " + Math.min(x.counted, goal) + " из " + goal) + "</td><td>" + ago(x.last_at) + "</td></tr>";
       }).join("") + "</tbody></table></div>" : '<p class="mute">Пока никто никого не пригласил.</p>');
     html += card("Все приглашения", r.recent.length ? '<div class="adm-tw"><table class="adm-t"><thead><tr><th>Кто пригласил</th><th></th><th>Кто пришёл</th><th>Когда</th><th class="nr">Ответов у нового</th><th>Статус</th></tr></thead><tbody id="refRows"></tbody></table></div>' +
-      '<button type="button" class="btn ghost mist-more" id="refMore" hidden></button>' : '<p class="mute">Пока пусто.</p>',
+      '<button type="button" class="btn ghost mist-more" id="refMore"></button>' : '<p class="mute">Пока пусто.</p>',
       r.recent.length ? '<button type="button" class="btn ghost sm" id="refCsv">CSV</button>' : "");
     pane("refs").innerHTML = html;
     var p = pane("refs");
+    var shown = Math.min(20, r.recent.length), step = 30;
     var paint = function () {
       var rows = p.querySelector("#refRows"); if (!rows) return;
-      rows.innerHTML = r.recent.slice(0, Rf.shown).map(function (x) {
+      rows.innerHTML = r.recent.slice(0, shown).map(function (x) {
         return '<tr><td><button type="button" class="au-link" data-u="' + x.by_id + '">' + esc(x.by_name || "—") + '</button></td><td class="mute">→</td><td><button type="button" class="au-link" data-u="' + x.id + '">' + esc(x.name || "—") + "</button></td><td>" + dt(x.ref_at) +
           '</td><td class="nr">' + num(x.attempts) + '</td><td><span class="adm-st ' + (x.ref_paid ? "ok" : "no") + '">' + (x.ref_paid ? "засчитан" : "сверх лимита дня") + "</span></td></tr>";
       }).join("");
-      var m = p.querySelector("#refMore"), left = r.recent.length - Rf.shown;
-      m.hidden = left <= 0; m.innerHTML = "Показать ещё <span>" + left + "</span>";
+      var m = p.querySelector("#refMore"), left = r.recent.length - shown;
+      if (left <= 0) { m.remove(); return; }
+      m.innerHTML = "Показать ещё <span>" + Math.min(step, left) + "</span>";
     };
     paint();
     p.onclick = function (e) {
       var u = e.target.closest("[data-u]"); if (u) { openUser(+u.getAttribute("data-u")); return; }
       var tr = e.target.closest("tr[data-user]"); if (tr) { openUser(+tr.getAttribute("data-user")); return; }
-      if (e.target.closest("#refMore")) { Rf.shown += 30; paint(); }
+      if (e.target.closest("#refMore")) { shown = Math.min(shown + step, r.recent.length); paint(); }
       if (e.target.closest("#refCsv")) exportWhat("refs");
     };
   };
