@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="226" viewBox="0 0 440 226" role="img" aria-labelledby="desc">
+  <title id="desc">Прямоугольный треугольник ABC, угол B равен 27°. На гипотенузе точки идут в порядке A, H, M, B. CH — высота, CM — медиана.</title>
+  <g fill="none" stroke="#15171c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 189.567 L416 189.567 L104.794 31 Z M104.794 189.567 V31 L220 189.567"/>
+    <path stroke-width="1.4" d="M98.892 42.583 L110.475 48.485 L116.377 36.902 M91.794 189.567 v-13 h13 M384 189.567 A32 32 0 0 1 387.488 175.04"/>
+  </g>
+  <g font-family="Times New Roman, serif" font-style="italic" font-size="24" text-anchor="middle" fill="#15171c">
+    <text x="20" y="215">A</text>
+    <text x="420" y="215">B</text>
+    <text x="105" y="23">C</text>
+    <text x="105" y="215">H</text>
+    <text x="220" y="215">M</text>
+    <text x="350" y="181" font-style="normal" font-size="19">27°</text>
+  </g>
+</svg>

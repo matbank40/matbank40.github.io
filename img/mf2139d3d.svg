@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="262" viewBox="0 0 440 262" role="img" aria-labelledby="desc">
+  <title id="desc">Прямоугольный треугольник ABC, угол B равен 42°. На гипотенузе точки идут в порядке A, H, M, B. CH — высота, CM — медиана.</title>
+  <g fill="none" stroke="#15171c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 225.926 L416 225.926 L199.512 31 Z M199.512 225.926 V31 L220 225.926"/>
+    <path stroke-width="1.4" d="M190.814 40.661 L200.475 49.36 L209.173 39.699 M186.512 225.926 v-13 h13 M384 225.926 A32 32 0 0 1 392.219 204.514"/>
+  </g>
+  <g font-family="Times New Roman, serif" font-style="italic" font-size="24" text-anchor="middle" fill="#15171c">
+    <text x="20" y="251">A</text>
+    <text x="420" y="251">B</text>
+    <text x="200" y="23">C</text>
+    <text x="196" y="251">H</text>
+    <text x="224" y="251">M</text>
+    <text x="361" y="212" font-style="normal" font-size="19">42°</text>
+  </g>
+</svg>
