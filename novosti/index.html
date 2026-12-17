@@ -2,40 +2,129 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-src https://docs.google.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#ecf2fa">
-<title>Технические работы — Матбанк</title>
-<style>
-@font-face{font-family:Inter;src:url('/fonts/Inter-Bold.woff') format('woff');font-weight:700;font-display:swap}
-*{box-sizing:border-box}
-body{margin:0;color:#07090c;background:#ecf2fa;font:700 1rem/1.2 Inter,Arial,sans-serif}
-main{min-height:100vh;min-height:100svh;display:grid;place-items:center}
-.poster{display:block;width:100%;height:auto;max-height:100vh;max-height:100svh;object-fit:contain}
-.copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-aspect-ratio:6/5){
-.poster{display:none}
-.copy{position:static;width:min(100%,660px);height:auto;padding:clamp(22px,6vw,48px);clip-path:none}
-b{display:inline-block;font-size:clamp(23px,6vw,38px);letter-spacing:-.05em;border-bottom:.14em solid #0930ff;padding-bottom:.05em}
-h1{font-size:clamp(30px,11.3vw,75px);letter-spacing:-.065em;line-height:1;margin:7vw 0 .4em}
-p{font-size:clamp(16px,4.9vw,29px);letter-spacing:-.035em;margin:0}
-.art{width:min(90%,40vh,395px);margin:1vh auto;aspect-ratio:720/775;overflow:hidden}
-.art img{display:block;width:232.223%;max-width:none;transform:translate(-56.46%,-6%)}
-footer{font-size:clamp(18px,5vw,31px);letter-spacing:-.045em}
-}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f3f5">
+<script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m&&t==="dark")m.setAttribute("content","#0e1013")})();</script>
+<title>Новости — Матбанк</title>
+<meta name="description" content="Что нового на matbank.ru: обновления сайта, решения, matbank Plus.">
+
+<link rel="canonical" href="https://matbank.ru/novosti/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Новости — Матбанк">
+<meta property="og:description" content="Что нового на matbank.ru: обновления сайта, решения, matbank Plus.">
+<meta property="og:url" content="https://matbank.ru/novosti/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Матбанк">
+<meta name="application-name" content="Матбанк">
+<meta name="apple-mobile-web-app-title" content="Матбанк">
+
+
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/logo-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="../brand/logo-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../brand/logo-192.png">
+<link rel="manifest" href="../brand/site.webmanifest">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<meta property="og:image" content="https://matbank.ru/brand/og.png">
+<link rel="stylesheet" href="../style.css?v=80c9917c">
+<script type="application/ld+json">{}</script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]]},options:{enableMenu:false,ignoreHtmlClass:"no-tex",processHtmlClass:"sol|tex"},svg:{fontCache:"global",scale:1.05},startup:{typeset:true}};</script>
+<script defer src="../mathjax/tex-mml-svg.js"></script>
+<style>.guest-info{background:var(--card);color:var(--ink2);border-left:4px solid #0057ff;border-radius:12px;padding:13px 18px;font-size:15px;line-height:1.55;margin:20px 0 16px}.guest-info strong{color:var(--link);margin-right:8px}.sol-btn,.sol,#drAcct,.th-btn,#ntfBtn,#acct{display:none!important}@media(max-width:600px){.guest-info{font-size:14px;padding:10px 13px}.guest-info strong{display:block}}@media print{.guest-info{display:none}}</style>
 </head>
-<body>
-<main>
-<img class="poster" src="/matbank-maintenance.png" width="1672" height="941" alt="">
-<div class="copy">
-<b>Матбанк</b>
-<h1>Технические<br>работы</h1>
-<p>Сайт временно недоступен.</p>
-<div class="art" aria-hidden="true"><img src="/matbank-maintenance.png" alt=""></div>
-<footer>matbank.ru</footer>
+
+
+<body class="k-news" data-exam="ege" data-root="../" data-home="../">
+<div class="wrap">
+<header class="bar">
+  <div class="brand">
+    <a class="logo" href="../" title="Матбанк — банк задач ЕГЭ"><img src="../brand/logo-128.png" width="40" height="40" alt="Матбанк"><span class="lt">Банк задач</span></a>
+    <details class="exsw">
+      <summary aria-label="Выбрать экзамен и предмет"><span class="exs-full">ЕГЭ · Профиль</span><span class="exs-short">ЕГЭ</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="exmenu" role="menu">
+        <div class="exg"><div class="exg-h">ЕГЭ</div>
+          <a role="menuitem" href=".././" class="on" aria-current="true">Математика · профиль</a><span class="soon-i">Математика · база<i>скоро</i></span><span class="soon-i">Русский язык<i>скоро</i></span><span class="soon-i">Физика<i>скоро</i></span><span class="soon-i">Химия<i>скоро</i></span>
+        </div>
+      </div>
+    </details>
+  </div>
+  <nav><a class="np" href="../#part1">Часть 1</a><a class="np" href="../#part2">Часть 2</a><a class="hot" href="../trenirovka/">Тренировка</a><a class="nv" href="../variant/">Вариант</a><a class="nsr" href="../poisk/" aria-label="Поиск задач" title="Поиск задач"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Поиск</span></a><span class="soc"><a class="round" href="https://vk.ru/matbank" target="_blank" rel="noopener" aria-label="Мы ВКонтакте" title="ВКонтакте">VK</a><a class="round" href="https://t.me/matbankru" target="_blank" rel="noopener" aria-label="Мы в Телеграме" title="Телеграм">TG</a></span>
+    <button class="thm" type="button" aria-label="Тёмная тема" title="Тёмная тема"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
+    <button class="thm wnt" type="button" data-winter hidden aria-label="Зимнее оформление" title="Зимнее оформление: снег и гирлянда"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/><path d="M9.6 3.8 12 6.2l2.4-2.4M9.6 20.2 12 17.8l2.4 2.4M3.6 10.2l3.3.9-.9-3.3M20.4 13.8l-3.3-.9.9 3.3M6 16.2l.9-3.3-3.3.9M18 7.8l-.9 3.3 3.3-.9"/></g></svg></button>
+    <button class="mbtn" type="button" id="menuBtn" aria-label="Меню" aria-controls="drawer" aria-expanded="false"><i></i><i></i><i></i></button></nav>
+</header>
+<aside class="guest-info" role="status"><strong>Гостевой режим</strong> Можно решать задачи и проверять ответы. Вход, сохранение прогресса, разборы и оплата временно недоступны.</aside>
+
+
+<section class="news">
+  <h1 class="news-h">Новости</h1>
+  
+  <article class="card news-a" id="egkr-15-12-2026" style="scroll-margin-top:100px">
+    <p class="news-d"><time datetime="2026-12-15">15 декабря 2026</time></p>
+    <h2>ЕГКР по профильной математике. Варианты 951–957</h2>
+    <p class="news-lead">Уже написали работу? Выберите свой вариант и откройте «Решение» под заданием, которое вызвало вопросы.</p>
+    <div class="news-body">
+      <p>Если хотите попробовать свои силы, попробуйте другой вариант. В заданиях 1–12 можно сразу проверить ответ, а в заданиях 13–19 — оценить своё решение по критериям.</p>
+      <p>Для печати нажмите «Скачать условия PDF». Во время технических работ доступны только условия.</p>
+    </div>
+    <p class="news-go" style="display:flex;flex-wrap:wrap;gap:12px">
+      <a class="btn plus" href="../egkr/">Выбрать один из 7 вариантов</a>
+    </p>
+  </article>
+
+  <article class="card news-a" id="dekabr-2026">
+    <p class="news-d">10 декабря 2026</p>
+    <h2>Большое обновление: решения второй части, matbank Plus и работа над ошибками</h2>
+    <p class="news-lead">За последние недели на сайте появилось столько всего, что мы собрали это в одну новость. Коротко: подробные решения ко всем номерам второй части, оценка по критериям ФИПИ, matbank Plus и починка телефона и PDF.</p>
+    <nav class="news-toc" aria-label="Содержание"><a href="#dekabr-2026-1">Решения второй части — к каждой задаче</a><a href="#dekabr-2026-2">Оценка второй части по критериям ФИПИ</a><a href="#dekabr-2026-3">matbank Plus</a><a href="#dekabr-2026-4">Удобнее на телефоне и в PDF</a><a href="#dekabr-2026-5">Что дальше</a></nav>
+    <div class="news-body"><h3 id="dekabr-2026-1">Решения второй части — к каждой задаче</h3><p>К заданиям 13–19 из банка ФИПИ теперь есть подробные решения. Не «ответ и пара строк», а объяснение по шагам — так, чтобы было понятно, откуда что берётся.</p><ul><li><b>Рисунки</b> — к стереометрии и планиметрии, графики к параметрам (с делениями и клеточкой), карточки, коробки и доски с числами к № 19.</li><li><b>Идея в начале</b> — одна-две фразы, за что зацепиться в задаче.</li><li><b>Проверено программой</b> — каждый ответ и каждый пример пересчитаны, чтобы в решении не было арифметических ошибок.</li></ul><p>Решение открывается кнопкой «Решение» под задачей — нужно только войти на сайт.</p><h3 id="dekabr-2026-2">Оценка второй части по критериям ФИПИ</h3><p>Под задачами 13–19 есть кнопка «Оценить»: сверяете своё решение с официальными критериями и отмечаете, сколько баллов поставили бы на экзамене. В «Варианте» баллы за обе части складываются и переводятся в тестовые по шкале 2026 года.</p><p>Для учителей — режим «Для учеников: без ответов и решений»: можно отправить классу вариант по ссылке, и подсмотреть будет нельзя.</p><h3 id="dekabr-2026-3">matbank Plus</h3><p>Всё бесплатное остаётся бесплатным: банк задач, ответы, решения, тренировка. А для тех, кто готовится всерьёз, появился Plus.</p><ul><li><b>Работа над ошибками по-настоящему</b> — задача попадает в список, если вы хоть раз ошиблись, даже если потом подсмотрели и ввели верный ответ. Уходит из списка, только когда решите её заново с первой попытки.</li><li><b>«Отметить трудной»</b> — можно самому добавить задачу в работу над ошибками одной кнопкой.</li><li><b>Слабые номера и прогноз балла</b> — видно, где вы теряете баллы и сколько наберёте за первую часть, если сдавать сегодня.</li><li><b>12 авторских вариантов matbank</b> — в формате ЕГЭ, с подсчётом баллов.</li></ul><p>Plus стоит 200 ₽ один раз и навсегда — без подписки. Или бесплатно: пригласите 4 друзей по своей ссылке из личного кабинета, и Plus откроется навсегда, а каждый друг получит неделю Plus в подарок.</p><h3 id="dekabr-2026-4">Удобнее на телефоне и в PDF</h3><ul><li><b>Клавиатура</b> — больше не сворачивается после первой цифры, ни на iPhone, ни на Android.</li><li><b>PDF на iPhone и Mac</b> — скачивается с рисунками.</li><li><b>Тёмная тема</b> — рисунки больше не «светятся» белыми прямоугольниками, а переключатель темы есть и в шапке на телефоне.</li><li><b>Снежинка в шапке</b> — рядом со значком темы: зимнее оформление со снегом и гирляндой включается и выключается одной кнопкой.</li></ul><h3 id="dekabr-2026-5">Что дальше</h3><p>Пишите, что неудобно и что добавить, — кнопка «Нашли ошибку?» есть под каждой задачей, а новости мы публикуем здесь и в соцсетях.</p></div>
+    <p class="news-go"><a class="btn plus" href="../plus/">Открыть matbank Plus</a></p>
+  </article>
+  
+</section>
+
+
+
+<footer>
+  <div class="brandline"><b>Матбанк</b> — бесплатный банк задач ЕГЭ по профильной математике, matbank.ru</div>
+  <div>Задания — открытый банк ФИПИ, fipi.ru · <a href="#" data-tour>Как пользоваться сайтом</a> · <a href="#" data-feedback>Отзыв и поддержка</a></div>
+  <div class="legal"><a href="../novosti/">Новости</a> · <a href="../oferta/">Оферта</a> · <a href="../kontakty/">Контакты и реквизиты</a> · <a href="../soglashenie/">Пользовательское соглашение</a> · <a href="../konfidencialnost/">Политика обработки персональных данных</a> · <a href="../soglasie/">Согласие на обработку данных</a></div>
+</footer>
 </div>
-</main>
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" aria-label="Меню" aria-hidden="true">
+  <div class="dr-head"><a class="logo" href="../"><img src="../brand/logo-128.png" width="34" height="34" alt=""><span>Банк задач</span></a><button class="dr-x" type="button" aria-label="Закрыть меню">×</button></div>
+  
+  <div class="dr-sec">
+    <div class="dr-h">ЕГЭ · Профиль</div>
+    <a href="../">Все номера</a><a href="../#part1">Часть 1 · краткий ответ</a><a href="../#part2">Часть 2 · развёрнутый ответ</a>
+    <a href="../trenirovka/">Тренировка</a><a href="../variant/">Вариант</a><a href="../poisk/">Поиск задач</a>
+  </div>
+  <div class="dr-sec"><button class="dr-thm" type="button" data-thm>Тёмная тема<i data-thm-state>выкл</i></button><button class="dr-thm" type="button" data-winter hidden>Зимнее оформление<i data-winter-state>вкл</i></button></div>
+  <div class="dr-sec">
+    <div class="dr-h">Экзамены и предметы</div>
+    <div class="dr-g"><span class="dr-gl">ЕГЭ</span>
+      <a href="../" class="on">Математика · профиль</a><span class="dr-soon">Математика · база<i>скоро</i></span><span class="dr-soon">Русский язык<i>скоро</i></span><span class="dr-soon">Физика<i>скоро</i></span><span class="dr-soon">Химия<i>скоро</i></span>
+    </div>
+  </div>
+  <div class="dr-sec dr-misc">
+    <a href="#" data-tour>Как пользоваться сайтом</a><a href="#" data-feedback>Отзыв и поддержка</a>
+    <a href="https://vk.ru/matbank" target="_blank" rel="noopener">Мы ВКонтакте</a><a href="https://t.me/matbankru" target="_blank" rel="noopener">Канал в Телеграме</a>
+  </div>
+  <div class="dr-docs"><a href="../soglashenie/">Соглашение</a><a href="../konfidencialnost/">Политика данных</a><a href="../soglasie/">Согласие</a></div>
+</aside>
+
+
+
+<script type="application/json" id="feedback-cfg">{"form": "https://docs.google.com/forms/d/e/1FAIpQLSfk8qkyZtyb1VnC-lulrfS0cYvLjJ6jmQoBvs1UGTUdvaqzrA/viewform?usp=publish-editor", "tg": "https://t.me/matbankru", "vk": "https://vk.me/matbank"}</script>
+<script src="/guest-1712.js"></script>
+
+
+
+
+
 </body>
 </html>

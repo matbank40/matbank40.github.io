@@ -1,0 +1,1404 @@
+/* Банк задач ЕГЭ: проверка ответа, решение, увеличение рисунка, случайный вариант. */
+(function () {
+  "use strict";
+
+  /* ---------- объявление: показывается один раз, пока админ не выпустит новое ---------- */
+  var EXKEY = document.body.getAttribute("data-exam") === "oge" ? "oge-" : "";  // настройки ЕГЭ и ОГЭ не смешиваем
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  /* ---------- шапка: если пункты не помещаются, прячем менее важные по очереди ---------- */
+  (function () {
+    var bar = document.querySelector(".bar");
+    if (!bar) return;
+    var brand = bar.querySelector(".brand"), nav = bar.querySelector("nav");
+    var LEVELS = ["f-soc", "f-np", "f-sr", "f-ex", "f-nv", "f-lt", "f-xs", "f-sm", "f-th"];
+    // переполнение меряем по факту: правый край бренда не должен заходить на первый видимый элемент меню
+    var over = function () {
+      var right = 0, left = Infinity;
+      [].forEach.call(brand.children, function (c) { var r = c.getBoundingClientRect(); if (r.width) right = Math.max(right, r.right); });
+      [].forEach.call(nav.children, function (c) { var r = c.getBoundingClientRect(); if (r.width) left = Math.min(left, r.left); });
+      var br = bar.getBoundingClientRect();
+      return right + 10 > left || nav.scrollWidth > nav.clientWidth + 1 || nav.getBoundingClientRect().right > br.right + 1;
+    };
+    var fit = function () {
+      LEVELS.forEach(function (c) { bar.classList.remove(c); });
+      for (var i = 0; i < LEVELS.length && over(); i++) bar.classList.add(LEVELS[i]);
+    };
+    var t = null, later = function () { clearTimeout(t); t = setTimeout(fit, 60); };
+    fit();
+    window.addEventListener("resize", later);
+    window.addEventListener("load", fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    var acct = document.getElementById("acct");
+    if (acct && window.MutationObserver) new MutationObserver(later).observe(acct, { attributes: true, childList: true, subtree: true, characterData: true });
+  })();
+
+  /* ---------- обучение для тех, кто зашёл впервые ---------- */
+  var TOUR = [
+    { t: "Задания по номерам", p: "Все задачи открытого банка ФИПИ разложены по номерам " + (EXKEY ? "ОГЭ" : "ЕГЭ") + ". Выберите номер на главной — откроются все его задачи.",
+      art: '<div class="tv-tiles"><div class="tv-tile"><b>Задание 7</b><span>Простейшие уравнения</span><i>Открыть задания →</i></div><div class="tv-tile"><b>Задание 9</b><span>Производная</span><i>Открыть задания →</i></div></div>' },
+    { t: "Проверьте свой ответ", p: "В задачах первой части впишите ответ и нажмите «Проверить». Дробь можно писать через запятую или точку.",
+      art: '<div class="tv-row"><span class="tv-input">−6</span><span class="tv-pill">Проверить</span><span class="tv-ok">Верно</span></div>' },
+    { t: "Черновик прямо на задаче", p: "Нажмите «Черновик» — и пишите маркером поверх условия, как на листке. Есть ластик, отмена и «Очистить».",
+      art: '<div class="tv-draft"><svg viewBox="0 0 240 70" aria-hidden="true"><path d="M10 45 C 40 10, 60 10, 80 40 S 120 70, 140 35 S 190 5, 230 30" fill="none" stroke="#e3000f" stroke-width="3" stroke-linecap="round"/></svg><div class="tv-row"><span class="tv-pill dark">Черновик</span><span class="tv-pill"><i class="tv-dot"></i>Маркер</span><span class="tv-pill">Ластик</span></div></div>' },
+    { t: "Случайный вариант", p: "Соберите вариант из случайных задач — по одной на каждый номер. Его можно распечатать, а ответы положить в конец.",
+      art: '<div class="tv-row"><span class="tv-btn">Собрать случайный вариант</span></div><div class="tv-row"><span class="tv-pill">Распечатать / PDF</span><span class="tv-check"><i></i>Ответы в конце</span></div>' },
+    { t: "Тренировка", p: "Во вкладке «Тренировка» соберите подборку: номер, источники — банк ФИПИ или сборники — и сколько задач решать.",
+      art: '<div class="tv-row"><span class="tv-pill dark">№ 9</span><span class="tv-pill">✓ Банк ФИПИ</span><span class="tv-pill">✓ Ященко 2027</span></div><div class="tv-row"><span class="tv-pill">−&nbsp;&nbsp;5&nbsp;&nbsp;+</span><span class="tv-btn">Собрать подборку</span></div>' },
+    { t: "PDF и рисунки", p: "Каждый номер можно скачать в PDF для печати. Нажмите на рисунок в задаче — он увеличится.",
+      art: '<div class="tv-row"><span class="tv-pill">PDF</span><span class="tv-pill">Скачать PDF</span><span class="tv-zoom">⤢</span></div>' }
+  ];
+
+  function showTour(done) {
+    var i = 0;
+    var el = document.createElement("div");
+    el.className = "notice tour";
+    el.innerHTML = '<div class="notice-box" role="dialog" aria-modal="true" aria-labelledby="tour-title">' +
+      '<button class="notice-x" type="button" aria-label="Закрыть">×</button><div class="tour-body"></div>' +
+      '<div class="tour-foot"><div class="tour-dots"></div><div class="tour-btns"></div></div></div>';
+    document.body.appendChild(el);
+    var body = el.querySelector(".tour-body"), dots = el.querySelector(".tour-dots"), btns = el.querySelector(".tour-btns");
+
+    function welcome() {
+      body.innerHTML = '<img class="tour-logo" src="' + (document.querySelector(".logo img") || {}).src + '" alt="">' +
+        '<h2 id="tour-title">Добро пожаловать!</h2><p>Здесь задачи открытого банка ФИПИ ' + (EXKEY ? "для ОГЭ по математике" : "по профильной математике") + '. Показать за полминуты, как всё устроено?</p>';
+      dots.innerHTML = "";
+      btns.innerHTML = '<button class="btn ghost" data-a="skip" type="button">Пропустить</button><button class="btn red" data-a="next" type="button">Показать</button>';
+      i = -1;
+    }
+    function step() {
+      var s = TOUR[i];
+      body.innerHTML = '<div class="tour-art">' + s.art + '</div><h2 id="tour-title">' + s.t + '</h2><p>' + s.p + '</p>';
+      dots.innerHTML = TOUR.map(function (_, k) { return '<i class="' + (k === i ? "on" : "") + '"></i>'; }).join("");
+      btns.innerHTML = (i > 0 ? '<button class="btn ghost" data-a="prev" type="button">Назад</button>' : '<button class="btn ghost" data-a="skip" type="button">Пропустить</button>') +
+        '<button class="btn red" data-a="next" type="button">' + (i === TOUR.length - 1 ? "Начать" : "Далее") + '</button>';
+    }
+    function close() {
+      el.remove(); document.removeEventListener("keydown", onKey);
+      store("tour-done", "1");
+      if (done) done();
+    }
+    function onKey(e) {
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft" && i > 0) go(-1);
+    }
+    function go(d) { i += d; if (i >= TOUR.length) return close(); step(); var n = btns.querySelector('[data-a="next"]'); if (n) n.focus(); }
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (e.target === el || (b && (b.classList.contains("notice-x") || b.dataset.a === "skip"))) return close();
+      if (b && b.dataset.a === "next") go(1);
+      if (b && b.dataset.a === "prev") go(-1);
+    });
+    document.addEventListener("keydown", onKey);
+    welcome();
+    btns.querySelector('[data-a="next"]').focus();
+  }
+
+  // ссылка «Как пользоваться» в подвале — показать обучение ещё раз
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-tour]");
+    if (a) { e.preventDefault(); showTour(); }
+  });
+
+  /* ---------- своя клавиатура для ответа: на телефонах у системной часто нет минуса ---------- */
+  // телефон/планшет: основной указатель — палец, или есть тач и нет наведения (Android с «нестандартным» разрешением, iPad)
+  var TOUCH = !!(window.matchMedia && (matchMedia("(pointer: coarse)").matches ||
+    ((navigator.maxTouchPoints || 0) > 0 && matchMedia("(hover: none)").matches))) ||
+    ((navigator.maxTouchPoints || 0) > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
+  var KB = null, kbInput = null;
+  // поле только для чтения: системная клавиатура не открывается ни на iOS, ни на Android,
+  // а наша не зависит от фокуса (на iPhone фокус теряется при нажатии на кнопку — из-за этого клавиатура сворачивалась)
+  function prepAnswers(root) {
+    if (!TOUCH) return;
+    (root || document).querySelectorAll(".ans").forEach(function (i) {
+      i.setAttribute("inputmode", "none"); i.readOnly = true; i.setAttribute("enterkeyhint", "done");
+    });
+  }
+  prepAnswers();
+
+  function kbBuild() {
+    var keys = [["1"], ["2"], ["3"], ["back", "⌫", "fn", "Стереть"], ["4"], ["5"], ["6"], ["-", "−", "fn", "Минус"],
+      ["7"], ["8"], ["9"], [",", ",", "fn", "Запятая"], ["hide", "Скрыть", "fn"], ["0"], ["go", "Проверить", "go"]];
+    KB = document.createElement("div");
+    KB.className = "kb"; KB.setAttribute("role", "group"); KB.setAttribute("aria-label", "Клавиатура для ответа");
+    KB.innerHTML = '<div class="kb-grid">' + keys.map(function (k) {
+      return '<button type="button" tabindex="-1" data-k="' + k[0] + '"' + (k[2] ? ' class="' + k[2] + '"' : "") +
+        (k[3] ? ' aria-label="' + k[3] + '"' : "") + ">" + (k[1] || k[0]) + "</button>";
+    }).join("") + "</div>";
+    document.body.appendChild(KB);
+    var last = 0;
+    var press = function (e) {
+      var b = e.target.closest("button");
+      if (e.cancelable) e.preventDefault();
+      if (!b) return;
+      var now = Date.now(); if (now - last < 60) return;   // одно нажатие = одно событие (pointer и touch приходят парой)
+      last = now;
+      kbPress(b.getAttribute("data-k"));
+    };
+    KB.addEventListener("pointerdown", press);
+    KB.addEventListener("touchstart", press, { passive: false });
+    KB.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    KB.addEventListener("click", function (e) { e.preventDefault(); });
+  }
+  function kbShow(input) {
+    if (!KB) kbBuild();
+    if (kbInput && kbInput !== input) kbInput.classList.remove("kb-focus");
+    kbInput = input; input.classList.add("kb-focus");
+    KB.classList.add("on"); document.body.classList.add("kb-open");
+    setTimeout(function () {
+      var r = input.getBoundingClientRect(), free = innerHeight - KB.offsetHeight - 24;
+      if (r.bottom > free) scrollBy({ top: r.bottom - free, behavior: "smooth" });
+      else if (r.top < 70) scrollBy({ top: r.top - 90, behavior: "smooth" });
+    }, 30);
+  }
+  function kbHide() {
+    if (!KB) return;
+    KB.classList.remove("on"); document.body.classList.remove("kb-open");
+    if (kbInput) { kbInput.classList.remove("kb-focus"); kbInput.blur(); }
+    kbInput = null;
+  }
+  function kbPress(k) {
+    var i = kbInput; if (!i) return;
+    if (k === "hide") { kbHide(); return; }
+    if (k === "go") { check(i.closest(".task")); return; }
+    var v = i.value;
+    if (k === "back") v = v.slice(0, -1);
+    else v = v + k;
+    i.value = v;
+    i.scrollLeft = i.scrollWidth;
+    i.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  document.addEventListener("input", function (e) {
+    if (!e.target.matches || !e.target.matches(".task .ans")) return;
+    var out = e.target.closest(".task").querySelector(".verdict");
+    if (out) { out.textContent = ""; out.className = "verdict"; }
+  });
+  if (TOUCH) {
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.classList && t.classList.contains("ans")) { prepAnswers(t.parentNode); kbShow(t); return; }
+      // тап мимо поля и мимо клавиатуры — прячем
+      if (KB && KB.classList.contains("on") && !KB.contains(t) && !t.closest(".verdict, .tools")) kbHide();
+    });
+  }
+
+  /* ---------- ответы ---------- */
+  function decode(b64) {
+    if (!b64) return "";
+    try { return decodeURIComponent(escape(atob(b64))); } catch (e) { return ""; }
+  }
+  function norm(s) {
+    return String(s).toLowerCase().replace(/\s+/g, "").replace(/−|–|—/g, "-").replace(/,/g, ".");
+  }
+  function same(user, right) {
+    var u = norm(user);
+    return right.split("|").some(function (r) {
+      var v = norm(r);
+      if (u === v) return true;
+      var a = parseFloat(u), b = parseFloat(v);
+      return /^-?\d*\.?\d+$/.test(u) && /^-?\d*\.?\d+$/.test(v) && Math.abs(a - b) < 1e-9;
+    });
+  }
+
+  function check(task) {
+    var input = task.querySelector(".ans"), out = task.querySelector(".verdict");
+    var right = decode(task.getAttribute("data-a"));
+    out.className = "verdict";
+    if (!right) { out.textContent = "Ответы появятся позже"; out.classList.add("wait"); return; }
+    if (!input.value.trim()) { out.textContent = "Введите ответ"; out.classList.add("wait"); return; }
+    var good = same(input.value, right);
+    if (good) { out.textContent = "Верно"; out.classList.add("ok"); }
+    else { out.textContent = "Неверно"; out.classList.add("bad"); }
+  }
+
+  // прямая ссылка на задачу: формулы дорисовываются после прокрутки и сдвигают страницу —
+  // возвращаемся к задаче, пока человек сам не начал листать
+  (function () {
+    var run = 0, stop = function () { run++; };
+    ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (n) { window.addEventListener(n, stop, { passive: true, capture: true }); });
+    function target() {
+      var el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+      return el && el.matches("article.task") ? el : null;
+    }
+    function hold() {
+      var id = ++run, fix = function () {
+        var el = id === run && target(); if (!el) return;
+        var top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        if (Math.abs(el.getBoundingClientRect().top - top) > 4) el.scrollIntoView({ behavior: "instant", block: "start" });
+      };
+      var later = function () { fix(); [300, 1000].forEach(function (t) { setTimeout(fix, t); }); };
+      var mj = window.MathJax && MathJax.startup && MathJax.startup.promise;
+      if (mj) mj.then(later, later); else later();
+    }
+    if (target()) {
+      var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      // «Назад» и обновление страницы: браузер сам вернёт прежнее место
+      if (!nav || nav.type === "navigate") {
+        if (document.readyState === "complete") hold(); else { var first = run; window.addEventListener("load", function () { if (run === first) hold(); }); }
+      }
+    }
+    if (document.body.classList.contains("k-egkr")) window.addEventListener("hashchange", function () { if (target()) hold(); });
+  })();
+
+  document.addEventListener("click", function (e) {
+    var t = e.target, task = t.closest && t.closest(".task");
+    if (task && t.classList.contains("check")) { check(task); return; }
+    if (task && t.classList.contains("draw-btn")) { toggleDraw(task, t); return; }
+    var dt = t.closest && t.closest(".draw-tools button");
+    if (task && dt) { drawCommand(task, dt); return; }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("ans")) check(e.target.closest(".task"));
+  });
+
+
+  /* ---------- черновик: рисование поверх задания ---------- */
+  var DRAW_COLOR = "#e3000f";
+  function drawState(task) { return task._draw; }
+
+  function toggleDraw(task, btn) {
+    var st = drawState(task);
+    if (st && st.on) {
+      st.on = false; st.canvas.classList.remove("on"); st.bar.hidden = true; st.pad.hidden = true;
+      btn.setAttribute("aria-pressed", "false"); btn.classList.remove("active"); return;
+    }
+    if (!st) st = initDraw(task);
+    st.on = true; st.canvas.classList.add("on"); st.bar.hidden = false; st.pad.hidden = false;
+    btn.setAttribute("aria-pressed", "true"); btn.classList.add("active");
+    fit(st);
+  }
+
+  function initDraw(task) {
+    var body = task.querySelector(".body");
+    var canvas = document.createElement("canvas");
+    canvas.className = "draw-layer";
+    body.insertBefore(canvas, body.firstChild);
+    var bar = document.createElement("div");
+    bar.className = "draw-tools"; bar.hidden = true;
+    bar.innerHTML = '<button type="button" data-tool="pen" class="sel" title="Маркер"><i class="dot"></i>Маркер</button>' +
+      '<button type="button" data-tool="eraser" title="Ластик">Ластик</button>' +
+      '<button type="button" data-cmd="undo" title="Отменить последний штрих">Отменить</button>' +
+      '<button type="button" data-cmd="clear" title="Стереть всё">Очистить</button>';
+    task.querySelector(".tools").appendChild(bar);
+    // чистое место под условием — для записей
+    var pad = document.createElement("div");
+    pad.className = "draw-pad"; pad.hidden = true;
+    body.insertBefore(pad, body.querySelector(".tools"));
+    var st = { canvas: canvas, bar: bar, body: body, pad: pad, ctx: canvas.getContext("2d"), ops: [], cur: null, tool: "pen", on: false };
+    task._draw = st;
+
+    function pos(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    canvas.addEventListener("pointerdown", function (e) {
+      if (!st.on) return;
+      e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      st.cur = { tool: st.tool, pts: [pos(e)] }; st.ops.push(st.cur); redraw(st);
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!st.cur) return;
+      var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (var i = 0; i < evs.length; i++) st.cur.pts.push(pos(evs[i]));
+      redraw(st);
+    });
+    function end() { st.cur = null; }
+    canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+    window.addEventListener("resize", function () { if (st.on) fit(st); });
+    return st;
+  }
+
+  // холст — от верха задания до строки с кнопками, чтобы поле ответа оставалось доступным
+  function fit(st) {
+    var tools = st.body.querySelector(".tools");
+    var w = st.body.clientWidth, h = Math.max(60, tools.offsetTop - 4);
+    var k = window.devicePixelRatio || 1;
+    st.canvas.style.width = w + "px"; st.canvas.style.height = h + "px";
+    st.canvas.width = Math.round(w * k); st.canvas.height = Math.round(h * k);
+    st.ctx.setTransform(k, 0, 0, k, 0, 0);
+    redraw(st);
+  }
+
+  // плавная линия: кривые через середины соседних точек
+  function stroke(ctx, pts) {
+    if (pts.length === 1) { ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], ctx.lineWidth / 2, 0, 7); ctx.fill(); return; }
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    var l = pts[pts.length - 1]; ctx.lineTo(l[0], l[1]); ctx.stroke();
+  }
+
+  function redraw(st) {
+    var c = st.ctx; c.clearRect(0, 0, st.canvas.width, st.canvas.height);
+    c.lineCap = "round"; c.lineJoin = "round";
+    st.ops.forEach(function (op) {
+      c.globalCompositeOperation = op.tool === "eraser" ? "destination-out" : "source-over";
+      c.strokeStyle = c.fillStyle = op.tool === "eraser" ? "#000" : DRAW_COLOR;
+      c.lineWidth = op.tool === "eraser" ? 26 : 3;
+      stroke(c, op.pts);
+    });
+    c.globalCompositeOperation = "source-over";
+  }
+
+  function drawCommand(task, b) {
+    var st = drawState(task); if (!st) return;
+    if (b.dataset.tool) {
+      st.tool = b.dataset.tool;
+      st.bar.querySelectorAll("[data-tool]").forEach(function (x) { x.classList.toggle("sel", x === b); });
+      st.canvas.classList.toggle("erase", st.tool === "eraser");
+    } else if (b.dataset.cmd === "undo") { st.ops.pop(); redraw(st); }
+    else if (b.dataset.cmd === "clear") { st.ops = []; redraw(st); }
+  }
+
+
+  /* ---------- ошибки и отзывы ---------- */
+  var FB = {};
+  try { FB = JSON.parse((document.getElementById("feedback-cfg") || {}).textContent || "{}"); } catch (e) { FB = {}; }
+
+  function openFeedback(task) {
+    var tid = task ? task.id.replace(/^t/, "") : "";
+    var where = location.href.split("#")[0] + (tid ? "#t" + tid : "");
+    var el = document.createElement("div");
+    el.className = "notice fb";
+    var info = tid ? '<div class="fb-id">Задача <b>' + tid + '</b> <button type="button" class="fb-copy">Скопировать номер</button></div>' : "";
+    var main;
+    if (FB.form) {
+      var google = /docs\.google\.com\/forms/.test(FB.form);
+      var u = FB.form + (FB.form.indexOf("?") < 0 ? "?" : "&") +
+        (google ? "embedded=true" : "iframe=1&task=" + encodeURIComponent(tid) + "&page=" + encodeURIComponent(where));
+      main = '<iframe class="fb-frame" src="' + u + '" title="Форма обратной связи"></iframe>';
+    } else {
+      var links = (FB.tg ? '<a class="btn red" target="_blank" rel="noopener" href="' + FB.tg + '">Написать в Телеграм</a>' : "") +
+                  (FB.vk ? '<a class="btn ghost" target="_blank" rel="noopener" href="' + FB.vk + '">Написать ВКонтакте</a>' : "");
+      main = '<p>' + (tid ? "Опишите, что не так с задачей: опечатка в условии, неверный ответ, не виден рисунок. Номер задачи укажите в сообщении." :
+             "Напишите, что не работает, чего не хватает или что понравилось — мы читаем всё.") + '</p>' +
+             '<div class="notice-actions">' + (links || '<p class="wait">Контакты скоро появятся.</p>') + '</div>';
+    }
+    el.innerHTML = '<div class="notice-box fb-box" role="dialog" aria-modal="true" aria-labelledby="fb-title">' +
+      '<button class="notice-x" type="button" aria-label="Закрыть">×</button>' +
+      '<h2 id="fb-title">' + (tid ? "Нашли ошибку?" : "Отзыв и поддержка") + '</h2>' + info + main + '</div>';
+    document.body.appendChild(el);
+    function close() { el.remove(); document.removeEventListener("keydown", onKey); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    el.addEventListener("click", function (e) {
+      if (e.target === el || e.target.closest(".notice-x")) return close();
+      var c = e.target.closest(".fb-copy");
+      if (c) {
+        var done = function () { c.textContent = "Скопировано"; };
+        if (navigator.clipboard) navigator.clipboard.writeText(tid).then(done, done); else done();
+      }
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.closest && t.closest("[data-feedback]")) { e.preventDefault(); openFeedback(null); return; }
+    if (t.classList && t.classList.contains("report")) { openFeedback(t.closest(".task")); }
+  });
+
+  /* ---------- увеличение рисунка ---------- */
+  var z = document.getElementById("zoom");
+  if (z) {
+    var zi = z.querySelector("img");
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.tagName === "IMG" && t.classList.contains("fig")) {
+        // увеличиваем до 3× одним коэффициентом по обеим осям, но не больше экрана
+        var k = Math.min(3, (innerWidth - 48) / t.naturalWidth, (innerHeight - 48) / t.naturalHeight);
+        zi.src = t.src;
+        zi.style.width = t.naturalWidth * k + "px";
+        zi.style.height = t.naturalHeight * k + "px";
+        z.classList.add("on");
+      } else if (z.contains(t)) { z.classList.remove("on"); }
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") z.classList.remove("on"); });
+  }
+
+  /* ---------- общее для «Варианта» и «Тренировки» ---------- */
+  var cache = {};
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function load(no) {
+    if (cache[no]) return Promise.resolve(cache[no]);
+    return fetch("../data/" + no + ".json").then(function (r) { return r.json(); }).then(function (d) { cache[no] = d; return d; });
+  }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; }
+    return a;
+  }
+  // label — что написать слева (номер ЕГЭ или порядковый), withSrc — подпись источника над условием
+  function taskHtml(n, t, label, withSrc) {
+    var tools = (n.part === 1
+      ? '<input class="ans" type="text" inputmode="' + (TOUCH ? "none\" readonly=\"readonly" : "decimal") + '" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к заданию ' + n.no + '">' +
+        '<button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>'
+      : '<button class="pill crit-btn" type="button" aria-expanded="false">Оценить</button>') +
+      '<button class="pill draw-btn" type="button" aria-pressed="false">Черновик</button>' +
+      '<button class="report" type="button">Нашли ошибку?</button>';
+    var own = t.src && t.src !== "fipi";
+    var lab = n.lab || n.no;
+    var href = own ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/#t" + esc(t.id);
+    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '"' + (t.a2 ? ' data-a2="' + esc(t.a2) + '"' : "") + ' data-no="' + n.no + '" data-part="' + n.part + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
+      '<a class="idx" href="' + href + '" title="' + esc(n.title) + " · " + esc(t.lab || "банк ФИПИ: " + t.id) + '">' + esc(label == null ? lab : label) + '</a>' +
+      '<div class="body">' + (withSrc ? '<span class="srcl' + (own ? " own" : "") + '">№ ' + lab + " · " + esc(t.lab || "Банк ФИПИ") + "</span>" : "") +
+      t.html + '<div class="tools">' + tools + '</div>' + (n.part === 2 ? '<div class="crit" hidden></div>' : "") + '<div class="sol" hidden>' + "" + '</div></div></article>';
+  }
+  function typeset(el) { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([el]).catch(function () {}); }
+
+  /* ---------- вторая часть: самопроверка по критериям ФИПИ ---------- */
+  var CRIT = {
+    13: [[2, "Обоснованно получены верные ответы в обоих пунктах."],
+         [1, "Обоснованно получен верный ответ в пункте а) ИЛИ ответы неверны из-за вычислительной ошибки, но все шаги решения обоих пунктов верны."]],
+    14: [[3, "Верно доказан пункт а) и обоснованно получен верный ответ в пункте б)."],
+         [2, "Обоснованно получен верный ответ в пункте б) ИЛИ пункт а) доказан, а в пункте б) ответ неверный из-за арифметической ошибки."],
+         [1, "Верно доказан пункт а) ИЛИ в обоснованном решении пункта б) арифметическая ошибка ИЛИ верный ответ в б) получен с помощью недоказанного утверждения а)."]],
+    15: [[2, "Обоснованно получен верный ответ."],
+         [1, "Ответ отличается от верного только включением/исключением граничных точек ИЛИ неверный ответ из-за вычислительной ошибки при верном ходе решения."]],
+    16: [[2, "Обоснованно получен верный ответ."],
+         [1, "Верно построена математическая модель (описано, как она составлена)."]],
+    17: [[3, "Верно доказан пункт а) и обоснованно получен верный ответ в пункте б)."],
+         [2, "Обоснованно получен верный ответ в пункте б) ИЛИ пункт а) доказан, а в пункте б) ответ неверный из-за арифметической ошибки."],
+         [1, "Верно доказан пункт а) ИЛИ в обоснованном решении пункта б) арифметическая ошибка ИЛИ верный ответ в б) получен с помощью недоказанного утверждения а)."]],
+    18: [[4, "Обоснованно получен верный ответ."],
+         [3, "Верным рассуждением получено множество значений a, отличающееся от верного только включением/исключением граничных точек."],
+         [2, "Верным рассуждением получены все граничные точки искомого множества значений a."],
+         [1, "Верно найдена хотя бы одна граничная точка ИЛИ задача верно сведена к исследованию расположения графиков или корней."]],
+    19: [[4, "Обоснованно получены верные ответы в пунктах а), б) и в)."],
+         [3, "Обоснованно получен верный ответ в пункте в) и хотя бы в одном из пунктов а) или б)."],
+         [2, "Обоснованно получены верные ответы в пунктах а) и б) ИЛИ обоснованно получен верный ответ в пункте в)."],
+         [1, "Обоснованно получен верный ответ хотя бы в одном из пунктов а) или б)."]]
+  };
+  var CRITMAX = { 13: 2, 14: 3, 15: 2, 16: 2, 17: 3, 18: 4, 19: 4 };
+  function balls(k) { return k + (k === 1 ? " балл" : k >= 2 && k <= 4 ? " балла" : " баллов"); }
+  function critPanel(task) {
+    var no = +task.getAttribute("data-no"), list = CRIT[no] || [], box = task.querySelector(".crit"), a2 = decode(task.getAttribute("data-a2") || "");
+    var name = "c" + task.id + Math.random().toString(36).slice(2, 6), cur = task.getAttribute("data-score");
+    var rows = list.concat([[0, "Решение не подходит ни под один из критериев выше."]]);
+    box.innerHTML = '<div class="crit-head">Оценка по критериям ФИПИ</div>' +
+      '<div class="crit-ans">' + (a2 ? "<span>Ответ</span><div>" + a2 + "</div>" : "<span>Ответ</span><div class=\"wait\">к этой задаче ответ появится позже — сверьтесь с решением</div>") + "</div>" +
+      '<p class="crit-tip">Сравните своё решение с ответом и выберите, сколько баллов поставил бы эксперт.</p>' +
+      '<div class="crit-list" role="radiogroup" aria-label="Баллы за задание">' + rows.map(function (r) {
+        return '<label class="crit-row"><input type="radio" name="' + name + '" value="' + r[0] + '"' + (cur === String(r[0]) ? " checked" : "") + '>' +
+          '<b>' + balls(r[0]) + "</b><span>" + r[1] + "</span></label>";
+      }).join("") + "</div>";
+    typeset(box);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".crit-btn"); if (!b) return;
+    var task = b.closest(".task"), box = task.querySelector(".crit");
+    var open = box.hasAttribute("hidden");
+    if (open && !box.innerHTML) critPanel(task);
+    if (open) box.removeAttribute("hidden"); else box.setAttribute("hidden", "");
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("change", function (e) {
+    var r = e.target; if (!r.matches || !r.matches(".crit-row input")) return;
+    var task = r.closest(".task"); task.setAttribute("data-score", r.value);
+    var b = task.querySelector(".crit-btn"); if (b) { b.textContent = balls(+r.value) + " из " + CRITMAX[task.getAttribute("data-no")]; b.classList.add("scored"); }
+    try { task.dispatchEvent(new CustomEvent("mb:score", { bubbles: true, detail: { score: +r.value } })); } catch (er) {}
+  });
+
+  /* ---------- баллы за вариант: первичные и тестовые ---------- */
+  var SCALE = [0, 6, 11, 17, 22, 27, 34, 40, 46, 52, 58, 64, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 95, 96, 97, 98, 99, 100, 100, 100];
+  function scoreVariant(list, test) {
+    var p1 = 0, p1n = 0, p1max = 0, p2 = 0, p2max = 0, left = [], wrong = [];
+    list.querySelectorAll(".task").forEach(function (t) {
+      var no = +t.getAttribute("data-no"), part = +t.getAttribute("data-part");
+      if (part === 1) {
+        p1max += 1;
+        var right = decode(t.getAttribute("data-a")), v = (t.querySelector(".ans") || {}).value || "";
+        if (v.trim()) p1n += 1;
+        if (right && v.trim() && same(v, right)) p1 += 1; else wrong.push(t.querySelector(".idx").textContent.trim());
+      } else {
+        p2max += CRITMAX[no] || 0;
+        var sc = t.getAttribute("data-score");
+        if (sc == null) left.push(no); else p2 += +sc;
+      }
+    });
+    var prim = p1 + (test ? 0 : p2), max = p1max + p2max;
+    return { p1: p1, p1max: p1max, p1n: p1n, p2: p2, p2max: p2max, left: left, wrong: wrong, prim: prim, max: max,
+      test: SCALE[Math.min(prim, SCALE.length - 1)] };
+  }
+
+  // таблица ответов в конец распечатки
+  function printWithKeys(list, keys, withAns) {
+    if (withAns) {
+      var rows = "";
+      list.querySelectorAll(".task").forEach(function (t) {
+        var no = t.querySelector(".idx").textContent, a = decode(t.getAttribute("data-a"));
+        if (a) rows += "<tr><td>" + esc(no) + "</td><td>" + esc(a.split("|")[0]) + "</td></tr>";
+      });
+      keys.innerHTML = rows ? "<h2>Ответы</h2><table>" + rows + "</table>" : "";
+      keys.hidden = !rows;
+    } else { keys.hidden = true; }
+    imagesReady(list).then(function () { window.print(); });
+  }
+  // все картинки загружены и раскодированы (loading="lazy" за экраном в Safari не грузятся — при печати и PDF были пустые места)
+  function imagesReady(root) {
+    var imgs = [].slice.call(root.querySelectorAll("img"));
+    return Promise.all(imgs.map(function (im) {
+      im.loading = "eager";
+      var wait = im.complete && im.naturalWidth ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; setTimeout(r, 8000); });
+      return wait.then(function () { return im.decode ? im.decode().catch(function () {}) : 0; });
+    }));
+  }
+  // картинка → data-URL: html-to-image в Safari иначе часто рисует пустые места вместо рисунков
+  function inlineImages(root) {
+    var imgs = [].slice.call(root.querySelectorAll("img"));
+    return Promise.all(imgs.map(function (im) {
+      if (/^data:/.test(im.src)) return 0;
+      return fetch(im.src).then(function (r) { return r.blob(); }).then(function (b) {
+        return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { im.src = fr.result; ok(); }; fr.onerror = ok; fr.readAsDataURL(b); });
+      }).catch(function () {});
+    })).then(function () { return imagesReady(root); });
+  }
+  var SAFARI = /^((?!chrome|android|crios|fxios|yabrowser).)*safari/i.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+  /* ---------- вариант: источник задач, замена и ручной выбор, ссылка ---------- */
+  var box = document.getElementById("variant");
+  if (box) {
+    var nums = JSON.parse(box.getAttribute("data-nums"));
+    var VSRC = JSON.parse(document.getElementById("vform").getAttribute("data-src"));
+    var vs = { src: VSRC.map(function (x) { return x.key; }), pick: {} };   // pick: номер → id выбранной задачи
+    try { var sv = JSON.parse(store(EXKEY + "vsrc") || "null"); if (sv && sv.length) vs.src = sv.filter(function (k) { return VSRC.some(function (x) { return x.key === k; }); }); } catch (e) {}
+    if (!vs.src.length) vs.src = ["fipi"];
+    var lists = {};
+    var $vsrc = document.getElementById("vSrc"), $code = document.getElementById("vcode");
+    var srcOf = function (t) { return t.src || "fipi"; };
+    // кандидаты номера с учётом выбранных источников; если по источнику задач нет (часть 2 без аналогов) — берём все
+    var pool = function (no) {
+      var l = lists[no] || [], f = l.filter(function (t) { return vs.src.indexOf(srcOf(t)) >= 0; });
+      return f.length ? f : l;
+    };
+    var byId = function (no, id) { return (lists[no] || []).filter(function (t) { return t.id === id; })[0]; };
+    var rnd = function (l, not) { var c = l.filter(function (t) { return t.id !== not; }); if (!c.length) c = l; return c[Math.floor(Math.random() * c.length)]; };
+    // короткий код варианта — по списку задач: одинаковые задачи → одинаковый код
+    var vcode = function () {
+      var str = nums.map(function (n) { return vs.pick[n.no] || ""; }).join("."), h = 2166136261;
+      for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      return h.toString(36).toUpperCase().slice(0, 6);
+    };
+    var link = function () { return location.href.split("#")[0] + "#v=" + nums.map(function (n) { return vs.pick[n.no] || ""; }).join(".") + (vs.test ? "&k=1" : ""); };
+    var drawSrc = function () {
+      $vsrc.innerHTML = VSRC.map(function (x) {
+        return '<button type="button" class="chip src' + (vs.src.indexOf(x.key) >= 0 ? " on" : "") + '" data-vsrc="' + esc(x.key) + '" aria-pressed="' + (vs.src.indexOf(x.key) >= 0) + '">' + esc(x.name) + "</button>";
+      }).join("");
+    };
+    var vbar = function (n, t) {
+      var own = srcOf(t) !== "fipi";
+      return '<div class="vbar"><span class="vlab"><b>№ ' + esc(n.lab || n.no) + "</b> " + esc(n.title) + ' · <span class="' + (own ? "own" : "") + '">' + esc(own ? (t.lab || "Аналоги matbank") : "Банк ФИПИ · " + t.id) + "</span></span>" +
+        '<span class="vbtns"><button type="button" class="pill" data-vrep="' + n.no + '">Другая задача</button>' +
+        '<button type="button" class="pill" data-vpick="' + n.no + '" aria-haspopup="dialog">Выбрать самому</button></span></div>';
+    };
+    var render = function () {
+      clearScore();
+      document.getElementById("vkeys").hidden = true;
+      var html = "";
+      nums.forEach(function (n) {
+        var t = byId(n.no, vs.pick[n.no]); if (!t) return;
+        html += '<div class="vslot" data-slot="' + n.no + '">' + vbar(n, t) + taskHtml(n, t) + "</div>";
+      });
+      box.innerHTML = html || '<p class="wait" style="padding:24px 0">Нет заданий.</p>';
+      typeset(box);
+      var c = vcode();
+      $code.innerHTML = "Код варианта: <b>" + c + "</b>";
+      document.getElementById("vcodePrint").textContent = c;
+      try { history.replaceState(null, "", link()); } catch (e) {}
+      remember();
+    };
+    var renderSlot = function (no) {
+      var n = nums.filter(function (x) { return x.no === no; })[0], t = byId(no, vs.pick[no]), el = box.querySelector('[data-slot="' + no + '"]');
+      if (!n || !t || !el) return render();
+      clearScore();
+      document.getElementById("vkeys").hidden = true;
+      el.innerHTML = vbar(n, t) + taskHtml(n, t);
+      typeset(el);
+      var c = vcode(); $code.innerHTML = "Код варианта: <b>" + c + "</b>"; document.getElementById("vcodePrint").textContent = c;
+      try { history.replaceState(null, "", link()); } catch (e) {}
+      remember();
+    };
+    // кто собрал вариант: коды своих вариантов храним в этом браузере; чужую ссылку изменить нельзя
+    var idsStr = function () { return nums.map(function (n) { return vs.pick[n.no] || ""; }).join("."); };
+    var owned = function () { try { return JSON.parse(store(EXKEY + "vown") || "[]"); } catch (e) { return []; } };
+    var remember = function () {
+      if (vs.locked) return;
+      var l = owned(), k = idsStr(); if (l.indexOf(k) >= 0) return;
+      l.push(k); store(EXKEY + "vown", JSON.stringify(l.slice(-60)));
+    };
+    var lock = function (on) {
+      vs.locked = on;
+      document.getElementById("vform").classList.toggle("vlock", on);
+      box.classList.toggle("vlock", on);
+      document.getElementById("vro").hidden = !on;
+      if (on) document.getElementById("vanswers").checked = false;
+      var kt = on && vs.test;
+      box.classList.toggle("vtest-on", kt);
+      document.getElementById("vres").hidden = kt;
+      if (kt) document.getElementById("vroText").innerHTML = "<b>Контрольная работа.</b> Вариант собрал учитель: задачи поменять нельзя, проверки ответов нет — запишите решения и ответы, проверит учитель. Вариант можно скачать или распечатать.";
+    };
+    document.getElementById("vown").addEventListener("click", function () { vs.test = false; document.getElementById("vtest").checked = false; box.classList.remove("vtest-on"); lock(false); fresh(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    var fresh = function () { nums.forEach(function (n) { var l = pool(n.no); if (l.length) vs.pick[n.no] = rnd(l).id; }); render(); };
+    // окно выбора задачи: отдельный слой поверх страницы, фон размыт — список не смешивается с вариантом
+    var dlg = null, dlgNo = 0, dlgObs = null, lastBtn = null;
+    var closePick = function () {
+      if (!dlg || dlg.hidden) return;
+      dlg.classList.remove("open");
+      document.documentElement.classList.remove("vd-lock");
+      if (dlgObs) { dlgObs.disconnect(); dlgObs = null; }
+      setTimeout(function () { dlg.hidden = true; dlg.querySelector(".vd-list").innerHTML = ""; }, 220);
+      if (lastBtn) { try { lastBtn.focus({ preventScroll: true }); } catch (e) {} }
+    };
+    var openPick = function (no, btn) {
+      var n = nums.filter(function (x) { return x.no === no; })[0]; if (!n) return;
+      if (!dlg) {
+        dlg = document.createElement("div");
+        dlg.className = "vd"; dlg.hidden = true;
+        dlg.innerHTML = '<div class="vd-bg" data-vclose></div><div class="vd-box" role="dialog" aria-modal="true" aria-labelledby="vdTitle">' +
+          '<div class="vd-head"><div><div class="vd-t" id="vdTitle"></div><div class="vd-s"></div></div><button type="button" class="vd-x" data-vclose aria-label="Закрыть">×</button></div>' +
+          '<div class="vd-list"></div></div>';
+        document.body.appendChild(dlg);
+        dlg.addEventListener("click", function (e) { if (e.target.closest("[data-vclose]")) closePick(); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dlg && !dlg.hidden) closePick(); });
+      }
+      lastBtn = btn; dlgNo = no;
+      var l = pool(no), shown = 0, cur = vs.pick[no], list = dlg.querySelector(".vd-list");
+      dlg.querySelector(".vd-t").textContent = "№ " + (n.lab || n.no) + " · " + n.title;
+      dlg.querySelector(".vd-s").textContent = l.length + " " + (l.length % 10 === 1 && l.length % 100 !== 11 ? "задача" : (l.length % 10 >= 2 && l.length % 10 <= 4 && (l.length % 100 < 12 || l.length % 100 > 14)) ? "задачи" : "задач") + " — выберите подходящую";
+      list.innerHTML = ""; list.scrollTop = 0;
+      var sentinel = document.createElement("div"); sentinel.className = "vd-end";
+      var more = function () {
+        var part = l.slice(shown, shown + 12), frag = document.createElement("div");
+        frag.innerHTML = part.map(function (t, i) {
+          var own = srcOf(t) !== "fipi", on = t.id === cur;
+          return '<div class="vc' + (on ? " cur" : "") + '"><div class="vc-top"><span class="srcl' + (own ? " own" : "") + '">' + (shown + i + 1) + " · " + esc(own ? (t.lab || "Аналоги matbank") : "Банк ФИПИ · " + t.id) + "</span>" +
+            (on ? '<span class="vc-cur">В варианте</span>' : '<button type="button" class="pill vc-take" data-take="' + esc(t.id) + '" data-no="' + no + '">Взять в вариант</button>') +
+            '</div><div class="vc-body">' + t.html + "</div></div>";
+        }).join("");
+        var nodes = [].slice.call(frag.children);
+        nodes.forEach(function (x) { list.insertBefore(x, sentinel.parentNode === list ? sentinel : null); });
+        if (sentinel.parentNode !== list) list.appendChild(sentinel);
+        shown += part.length;
+        nodes.forEach(function (x) { typeset(x); });
+        if (shown >= l.length && dlgObs) { dlgObs.disconnect(); dlgObs = null; sentinel.remove(); }
+      };
+      dlg.hidden = false;
+      document.documentElement.classList.add("vd-lock");
+      requestAnimationFrame(function () { dlg.classList.add("open"); });
+      more();
+      // подгрузка следующих задач при прокрутке — без кнопки «Показать ещё»
+      if ("IntersectionObserver" in window && shown < l.length) {
+        dlgObs = new IntersectionObserver(function (en) { if (en[0].isIntersecting) more(); }, { root: list, rootMargin: "600px" });
+        dlgObs.observe(sentinel);
+      } else while (shown < l.length) more();
+      try { dlg.querySelector(".vd-x").focus({ preventScroll: true }); } catch (e) {}
+    };
+    var share = function () {
+      var url = link(), done = function (m) { $code.innerHTML = "Код варианта: <b>" + vcode() + "</b> · " + m; };
+      if (navigator.share && TOUCH) { navigator.share({ title: "Вариант " + vcode() + " — matbank.ru", url: url }).catch(function () {}); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done("ссылка скопирована"); }, function () { prompt("Ссылка на вариант:", url); });
+      else prompt("Ссылка на вариант:", url);
+    };
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (vs.locked && (b.hasAttribute("data-vsrc") || b.hasAttribute("data-vrep") || b.hasAttribute("data-vpick") || b.hasAttribute("data-take"))) return;
+      if (b.hasAttribute("data-vsrc")) {
+        var k = b.getAttribute("data-vsrc"), i = vs.src.indexOf(k);
+        if (i >= 0) { if (vs.src.length > 1) vs.src.splice(i, 1); } else vs.src.push(k);
+        store(EXKEY + "vsrc", JSON.stringify(vs.src)); drawSrc(); fresh();
+      } else if (b.hasAttribute("data-vrep")) {
+        var no = +b.getAttribute("data-vrep"); vs.pick[no] = rnd(pool(no), vs.pick[no]).id; renderSlot(no);
+      } else if (b.hasAttribute("data-vpick")) openPick(+b.getAttribute("data-vpick"), b);
+      else if (b.hasAttribute("data-take")) {
+        var n2 = +b.getAttribute("data-no"); vs.pick[n2] = b.getAttribute("data-take");
+        closePick(); renderSlot(n2);
+        var sl = box.querySelector('[data-slot="' + n2 + '"]');
+        if (sl) {
+          sl.scrollIntoView({ block: "start", behavior: "smooth" });
+          sl.classList.remove("flash"); void sl.offsetWidth; sl.classList.add("flash");
+          lastBtn = sl.querySelector("[data-vpick]");
+        }
+      }
+    });
+    document.getElementById("vnew").addEventListener("click", function () { if (!vs.locked) fresh(); });
+    document.getElementById("vtest").addEventListener("change", function (e) {
+      if (vs.locked) return;
+      vs.test = e.target.checked;
+      try { history.replaceState(null, "", link()); } catch (er) {}
+      $code.innerHTML = "Код варианта: <b>" + vcode() + "</b> · " + (vs.test ? "по ссылке ученики не смогут проверять ответы" : "по ссылке ученики смогут проверять ответы");
+    });
+    document.getElementById("vshare").addEventListener("click", share);
+    // скачать вариант готовым PDF-файлом: каждая задача — картинкой, задачи не разрываются между страницами
+    var loadScript = function (src) {
+      return new Promise(function (ok, fail) { var sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = fail; document.head.appendChild(sc); });
+    };
+    var ROOT = document.body.getAttribute("data-root") || "../";
+    var downloading = false;
+    var download = function () {
+      if (downloading) return; downloading = true;
+      var btn = document.getElementById("vdl"), label = btn.textContent, c = vcode();
+      btn.disabled = true; btn.textContent = "Готовлю PDF…";
+      var done = function (msg) { btn.disabled = false; btn.textContent = label; downloading = false; if (msg) $code.innerHTML = "Код варианта: <b>" + c + "</b> · " + msg; };
+      var need = [];
+      if (!window.htmlToImage) need.push(loadScript(ROOT + "vendor/html-to-image.js"));
+      if (!window.PDFLib) need.push(loadScript(ROOT + "vendor/pdf-lib.min.js"));
+      var withAns = document.getElementById("vanswers").checked && !vs.locked;
+      var wrap = document.createElement("div"); wrap.className = "pdfw";
+      var head = document.querySelector(".print-head"), title = (head ? head.textContent : "").replace(/\s+/g, " ").trim();
+      var blocks = ['<div class="pdf-h"><b>Вариант ' + esc(c) + "</b><span>" + esc(title.replace(/^Вариант\s+\S+\s*·\s*/, "")) + "</span></div>"];
+      var keys = [];
+      nums.forEach(function (n) {
+        var t = byId(n.no, vs.pick[n.no]); if (!t) return;
+        blocks.push('<div class="pdf-t' + ([2, 8, 11].indexOf(+n.no) >= 0 ? " g" : "") + '"><div class="pdf-n">' + esc(n.lab || n.no) + '</div><div class="pdf-b">' + t.html + "</div></div>");
+        var a = decode(t.a || ""); if (a) keys.push([n.lab || n.no, a.split("|")[0]]);
+      });
+      if (withAns && keys.length) blocks.push('<div class="pdf-k"><b>Ответы</b><table>' + keys.map(function (k) { return "<tr><td>" + esc(k[0]) + "</td><td>" + esc(k[1]) + "</td></tr>"; }).join("") + "</table></div>");
+      wrap.innerHTML = blocks.join("");
+      document.body.appendChild(wrap);
+      Promise.all(need).then(function () {
+        return window.MathJax && MathJax.typesetPromise ? MathJax.typesetPromise([wrap]).catch(function () {}) : null;
+      }).then(function () {
+        return inlineImages(wrap);
+      }).then(function () {
+        var parts = [].slice.call(wrap.children), shots = [];
+        // iPhone не любит огромные холсты — там чуть меньше разрешение
+        var opt = { pixelRatio: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 2 : 2.4, quality: 0.9, backgroundColor: "#ffffff", cacheBust: false };
+        return parts.reduce(function (p, el) {
+          return p.then(function () {
+            // Safari при первой отрисовке пропускает картинки внутри SVG — рисуем дважды, берём второй снимок
+            var first = SAFARI && el.querySelector("img") ? htmlToImage.toJpeg(el, opt).catch(function () {}) : Promise.resolve();
+            return first.then(function () { return htmlToImage.toJpeg(el, opt); }).then(function (u) { shots.push([u, el.offsetWidth, el.offsetHeight]); });
+          });
+        }, Promise.resolve()).then(function () { return shots; });
+      }).then(function (shots) {
+        var PDF = PDFLib, W = 595.28, H = 841.89, M = 34, CW = W - 2 * M;
+        return PDF.PDFDocument.create().then(function (doc) {
+          var page = doc.addPage([W, H]), y = H - M;
+          return shots.reduce(function (p, s) {
+            return p.then(function () {
+              return doc.embedJpg(s[0]).then(function (img) {
+                var k = CW / s[1], h = s[2] * k;
+                if (y - h < M && y < H - M - 1) { page = doc.addPage([W, H]); y = H - M; }
+                page.drawImage(img, { x: M, y: y - h, width: CW, height: h });
+                y -= h + 4;
+              });
+            });
+          }, Promise.resolve()).then(function () {
+            doc.setTitle("Вариант " + c + " — matbank.ru"); doc.setCreator("matbank.ru");
+            return doc.save();
+          });
+        });
+      }).then(function (bytes) {
+        var url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        var a = document.createElement("a"); a.href = url; a.download = "matbank-variant-" + c + ".pdf";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        wrap.remove(); done("PDF скачан");
+      }).catch(function () { wrap.remove(); done("не получилось — попробуйте «Распечатать» → «Сохранить как PDF»"); });
+    };
+    document.getElementById("vdl").addEventListener("click", download);
+    // итог варианта: первичные и тестовые баллы
+    var $out = document.getElementById("vresOut");
+    var clearScore = function () { $out.textContent = ""; };
+    box.addEventListener("input", function (e) { if (e.target.matches(".ans")) clearScore(); });
+    box.addEventListener("mb:score", clearScore);
+    document.getElementById("vtest").closest("label").title = "По ссылке ученики не увидят ответы и решения. Работу проверяет учитель.";
+    document.getElementById("vscore").addEventListener("click", function () {
+      var kt = box.classList.contains("vtest-on"), r = scoreVariant(box, kt);
+      var html = '<div class="vres-big"><div><b>' + r.prim + "</b><span>из " + (kt ? r.p1max : r.max) + " первичных</span></div>" +
+        (kt ? "" : '<div class="vres-t"><b>' + r.test + "</b><span>тестовых баллов</span></div>") + "</div>";
+      html += '<div class="vres-rows"><div class="vres-row"><span>Часть 1</span><b>' + r.p1 + " из " + r.p1max + "</b>" +
+        (r.p1n < r.p1max ? "<i>без ответа: " + (r.p1max - r.p1n) + "</i>" : "") + "</div>";
+      if (kt) html += '<div class="vres-row"><span>Часть 2</span><b>—</b><i>проверит учитель</i></div>';
+      else html += '<div class="vres-row"><span>Часть 2</span><b>' + r.p2 + " из " + r.p2max + "</b>" +
+        (r.left.length ? "<i>не оценены: № " + r.left.join(", ") + "</i>" : "") + "</div>";
+      html += "</div>";
+      if (!kt && r.wrong.length && r.p1n) html += '<p class="vres-note">Неверно или без ответа в первой части: № ' + r.wrong.join(", ") + ".</p>";
+      if (!kt && r.left.length) html += '<p class="vres-note">Чтобы учесть вторую часть, нажмите «Оценить» у задач № ' + r.left.join(", ") + " и выберите баллы.</p>";
+      $out.innerHTML = html;
+      $out.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    document.getElementById("vprint").addEventListener("click", function () {
+      printWithKeys(box, document.getElementById("vkeys"), document.getElementById("vanswers").checked);
+    });
+    var loadingVariant = function (busy) {
+      document.querySelectorAll("#vform button, #vform input, #vscore").forEach(function (b) { b.disabled = busy; });
+    };
+    drawSrc();
+    loadingVariant(true);
+    box.innerHTML = '<p class="wait" style="padding:24px 0">Собираю вариант…</p>';
+    Promise.all(nums.map(function (n) { return load(n.no); })).then(function (ls) {
+      nums.forEach(function (n, i) { lists[n.no] = ls[i]; });
+      var m = /#v=([^&]*)/.exec(location.hash), ok = false;
+      vs.test = /[#&]k=1(&|$)/.test(location.hash);
+      document.getElementById("vtest").checked = vs.test;
+      if (m) {
+        var ids = decodeURIComponent(m[1]).split(".");
+        nums.forEach(function (n, i) { if (ids[i] && byId(n.no, ids[i])) { vs.pick[n.no] = ids[i]; ok = true; } });
+        nums.forEach(function (n) { if (!vs.pick[n.no] && pool(n.no).length) vs.pick[n.no] = rnd(pool(n.no)).id; });
+      }
+      if (ok) { lock(owned().indexOf(idsStr()) < 0); render(); } else fresh();
+      loadingVariant(false);
+    }).catch(function () {
+      box.innerHTML = '<p class="wait" style="padding:24px 0">Не удалось загрузить задания. Обновите страницу.</p>';
+    });
+  }
+
+  /* ---------- поиск задач по тексту условия ---------- */
+  var sform = document.getElementById("sForm");
+  if (sform) {
+    var SN = JSON.parse(sform.getAttribute("data-nums")), SS = JSON.parse(sform.getAttribute("data-src"));
+    var sst = { src: SS.map(function (x) { return x.key; }) };
+    var $q = document.getElementById("sQ"), $sum = document.getElementById("sSum"), $sl = document.getElementById("sList"),
+      $mb = document.getElementById("sMoreBox"), $ss = document.getElementById("sSrc");
+    var IDX = null, found = [], sshown = 0, searchId = 0, paging = false;
+    var moreButton = document.getElementById("sMore"), moreLabel = moreButton.textContent;
+    var nOfS = function (no) { return SN.filter(function (n) { return n.no === no; })[0]; };
+    var drawSS = function () {
+      $ss.innerHTML = SS.map(function (x) {
+        return '<button type="button" class="chip src' + (sst.src.indexOf(x.key) >= 0 ? " on" : "") + '" data-ssrc="' + esc(x.key) + '">' + esc(x.name) + "</button>";
+      }).join("");
+    };
+    var normQ = function (q) { return q.toLowerCase().replace(/ё/g, "е").replace(/(\d)[.,](\d)/g, "$1,$2").replace(/[^0-9a-zа-я,\s-]/g, " ").trim(); };
+    var stem = function (w) { return w.length <= 4 ? w : w.slice(0, w.length - (w.length > 6 ? 3 : 2)); };
+    var reEsc = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
+    var tokens = function (q) {
+      return normQ(q).split(/\s+/).filter(Boolean).map(function (w) {
+        w = w.replace(/^[-,]+|[-,]+$/g, ""); if (!w) return null;
+        if (/^-?\d+(,\d+)?$/.test(w)) return new RegExp("(^|[^0-9,])" + reEsc(w) + "(?![0-9]|,[0-9])");
+        if (/^[0-9a-f]{6}$/i.test(w) && /\d/.test(w)) return { id: w.toUpperCase() };
+        return new RegExp("(^|[^0-9a-zа-я])" + reEsc(stem(w)));
+      }).filter(Boolean);
+    };
+    var run = function (q, push) {
+      var id = ++searchId;
+      paging = false;
+      moreButton.disabled = false;
+      moreButton.textContent = moreLabel;
+      $mb.hidden = true;
+      $sl.hidden = true;
+      $sl.innerHTML = "";
+      found = [];
+      sshown = 0;
+      q = (q || "").trim();
+      if (push) { try { history.replaceState(null, "", location.pathname + (q ? "?q=" + encodeURIComponent(q) : "")); } catch (e) {} }
+      if (!q) { $sum.hidden = true; return; }
+      var tk = tokens(q);
+      var go = function () {
+        if (id !== searchId) return;
+        // Коды ФИПИ могут состоять только из цифр или только из букв.
+        if (/^[0-9a-f]{6}$/i.test(q) && IDX.some(function (r) { return r[1].toUpperCase() === q.toUpperCase(); })) {
+          tk = [{ id: q.toUpperCase() }];
+        }
+        var full = [], part = [], best = 0;
+        IDX.forEach(function (r) {
+          if (!tk.length || sst.src.indexOf(r[2]) < 0) return;
+          var hit = 0;
+          tk.forEach(function (t) { if (t.id ? r[1].toUpperCase() === t.id : t.test(r[3])) hit++; });
+          if (hit === tk.length) full.push(r); else if (hit > 0) { if (hit > best) { best = hit; part = []; } if (hit === best) part.push(r); }
+        });
+        var exact = full.length > 0;
+        found = exact ? full : (tk.length > 1 ? part : []);
+        found.sort(function (a, b) { return a[0] - b[0]; });
+        $sum.hidden = false;
+        $sum.innerHTML = found.length
+          ? (exact ? "Найдено: <b>" + found.length + "</b> " + word(found.length) : "Точных совпадений нет. Похожие задачи: <b>" + found.length + "</b>") +
+            " · " + esc(q)
+          : "Ничего не нашлось по запросу «" + esc(q) + "». Попробуйте другие слова или уберите числа.";
+        $sl.hidden = !found.length;
+        if (found.length) more();
+      };
+      if (IDX) go();
+      else {
+        $sum.hidden = false; $sum.textContent = "Ищу…";
+        fetch("../data/search.json").then(function (r) { return r.json(); }).then(function (d) { IDX = d; go(); })
+          .catch(function () { if (id === searchId) $sum.textContent = "Не удалось загрузить поиск. Обновите страницу."; });
+      }
+    };
+    var word = function (n) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "задача" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "задачи" : "задач"; };
+    var more = function () {
+      if (paging || sshown >= found.length) return;
+      var id = searchId;
+      paging = true;
+      moreButton.disabled = true;
+      var part = found.slice(sshown, sshown + 20);
+      var need = part.map(function (r) { return r[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      Promise.all(need.map(load)).then(function () {
+        if (id !== searchId) return;
+        var h = "";
+        part.forEach(function (r) {
+          var n = nOfS(r[0]), t = (cache[r[0]] || []).filter(function (x) { return x.id === r[1]; })[0];
+          if (n && t) h += taskHtml(n, t, n.lab || n.no, true);
+        });
+        $sl.insertAdjacentHTML("beforeend", h);
+        prepAnswers($sl);
+        typeset($sl);
+        sshown += part.length;
+        $mb.hidden = sshown >= found.length;
+        moreButton.textContent = moreLabel;
+      }).catch(function () {
+        if (id !== searchId) return;
+        $mb.hidden = false;
+        moreButton.textContent = "Не удалось загрузить задачи. Повторить";
+      }).then(function () {
+        if (id !== searchId) return;
+        paging = false;
+        moreButton.disabled = false;
+      });
+    };
+    sform.addEventListener("submit", function (e) { e.preventDefault(); run($q.value, true); });
+    document.getElementById("sMore").addEventListener("click", more);
+    $ss.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ssrc]"); if (!b) return;
+      var k = b.getAttribute("data-ssrc"), i = sst.src.indexOf(k);
+      if (i >= 0) { if (sst.src.length > 1) sst.src.splice(i, 1); } else sst.src.push(k);
+      drawSS(); run($q.value, false);
+    });
+    drawSS();
+    var q0 = new URLSearchParams(location.search).get("q") || "";
+    $q.value = q0;
+    if (q0) run(q0, false); else $q.focus();
+  }
+
+  /* ---------- тренировка: свои подборки ---------- */
+  var tr = document.getElementById("train");
+  if (tr) {
+    var NUMS = JSON.parse(tr.getAttribute("data-nums")), SRC = JSON.parse(tr.getAttribute("data-src"));
+    var MAXN = 30;
+    var st = { no: NUMS.length ? NUMS[0].no : 0, src: SRC.map(function (s) { return s.key; }), count: 5 };
+    try {
+      var saved = JSON.parse(store(EXKEY + "train") || "null");
+      if (saved) {
+        if (saved.no === "all" || NUMS.some(function (n) { return n.no === saved.no; })) st.no = saved.no;
+        var ok = (saved.src || []).filter(function (k) { return SRC.some(function (s) { return s.key === k; }); });
+        if (ok.length) st.src = ok;
+        if (saved.count >= 1 && saved.count <= MAXN) st.count = saved.count;
+      }
+    } catch (e) { /* без сохранённых настроек */ }
+    var $n = document.getElementById("trNums"), $s = document.getElementById("trSrc"), $c = document.getElementById("trCount"),
+      $avail = document.getElementById("trAvail"), $row = document.getElementById("trCountRow"),
+      $list = document.getElementById("trList"), $sum = document.getElementById("trSum"),
+      $all = document.getElementById("trAll"), $print = document.getElementById("trPrint");
+    var numOf = function (no) { return NUMS.find(function (n) { return n.no === no; }); };
+    var countFor = function (key) {
+      if (st.no === "all") return NUMS.filter(function (n) { return n.counts[key]; }).length;
+      var n = numOf(st.no); return n ? n.counts[key] || 0 : 0;
+    };
+    var available = function () {
+      if (st.no === "all") return NUMS.filter(function (n) { return st.src.some(function (k) { return n.counts[k]; }); }).length;
+      return st.src.reduce(function (a, k) { return a + countFor(k); }, 0);
+    };
+    var save = function () { store(EXKEY + "train", JSON.stringify(st)); };
+    var draw = function () {
+      $n.innerHTML = '<button type="button" class="chip wide' + (st.no === "all" ? " on" : "") + '" data-no="all">Весь вариант</button>' +
+        NUMS.map(function (n) {
+          return '<button type="button" class="chip' + (st.no === n.no ? " on" : "") + '" data-no="' + n.no + '" title="' + esc(n.title) + '">' + (n.lab || n.no) + "</button>";
+        }).join("");
+      $s.innerHTML = SRC.map(function (s) {
+        var c = countFor(s.key), on = st.src.indexOf(s.key) >= 0;
+        return '<button type="button" class="chip src' + (on ? " on" : "") + '" data-src="' + s.key + '" aria-pressed="' + on + '"' + (c ? "" : " disabled") + ">" +
+          esc(s.name) + "<i>" + c + "</i></button>";
+      }).join("");
+      var av = available();
+      $row.hidden = st.no === "all";
+      $all.disabled = st.no === "all";
+      $c.textContent = Math.min(st.count, Math.max(av, 1));
+      $avail.textContent = st.no === "all"
+        ? "по одной задаче на каждый номер"
+        : (av ? "всего подходит " + av : "нет задач — выберите другой источник") + (numOf(st.no) ? " · " + numOf(st.no).title : "");
+    };
+    var nOf = function (no) { var n = numOf(no); return { no: no, lab: n.lab, slug: n.slug, part: n.part, title: n.title }; };
+    var trainingId = 0;
+    var show = function (html, sum) {
+      $sum.innerHTML = sum; $sum.hidden = false;
+      $list.innerHTML = html || '<p class="wait" style="padding:24px 0">Под эти условия задач нет.</p>';
+      $list.hidden = false; $print.disabled = !html;
+      prepAnswers($list); typeset($list);
+      $sum.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    var run = function (all) {
+      if (!st.src.length) { $avail.textContent = "Выберите хотя бы один источник"; return; }
+      var id = ++trainingId, no = st.no, count = st.count, sources = st.src.slice();
+      var pick = function (list) { return list.filter(function (t) { return sources.indexOf(t.src || "fipi") >= 0; }); };
+      var srcNames = function () { return SRC.filter(function (s) { return sources.indexOf(s.key) >= 0; }).map(function (s) { return s.name; }).join(", "); };
+      var fail = function () {
+        if (id === trainingId) $list.innerHTML = '<p class="wait" style="padding:24px 0">Не удалось загрузить задания. Обновите страницу.</p>';
+      };
+      $sum.hidden = true;
+      $print.disabled = true;
+      document.getElementById("trKeys").hidden = true;
+      $list.hidden = false; $list.innerHTML = '<p class="wait" style="padding:24px 0">Собираю…</p>';
+      if (no === "all") {
+        Promise.all(NUMS.map(function (n) { return load(n.no); })).then(function (lists) {
+          if (id !== trainingId) return;
+          var html = "", k = 0;
+          NUMS.forEach(function (n, i) {
+            var l = pick(lists[i]); if (!l.length) return;
+            html += taskHtml(nOf(n.no), l[Math.floor(Math.random() * l.length)], n.no, true); k++;
+          });
+          show(html, "<b>Вариант</b> · " + k + " " + word(k) + " · " + esc(srcNames()));
+        }).catch(fail);
+        return;
+      }
+      load(no).then(function (list) {
+        if (id !== trainingId) return;
+        var l = pick(list);
+        if (!all) l = shuffle(l).slice(0, count);
+        var n = nOf(no);
+        show(l.map(function (t, i) { return taskHtml(n, t, i + 1, true); }).join(""),
+          "<b>№ " + (n.lab || n.no) + " · " + esc(n.title) + "</b> · " + l.length + " " + word(l.length) + " · " + esc(srcNames()) + (all ? "" : " · в случайном порядке"));
+      }).catch(fail);
+    };
+    var word = function (n) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "задача" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "задачи" : "задач"; };
+
+    tr.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b || b.disabled) return;
+      if (b.hasAttribute("data-no")) { var v = b.getAttribute("data-no"); st.no = v === "all" ? "all" : +v; }
+      else if (b.hasAttribute("data-src")) {
+        var k = b.getAttribute("data-src"), i = st.src.indexOf(k);
+        if (i >= 0) { if (st.src.length > 1) st.src.splice(i, 1); } else st.src.push(k);
+      } else if (b.hasAttribute("data-step")) {
+        st.count = Math.max(1, Math.min(MAXN, Math.min(+$c.textContent, available() || 1) + +b.getAttribute("data-step")));
+      } else if (b.id === "trGo") { run(false); return; }
+      else if (b.id === "trAll") { run(true); return; }
+      else if (b.id === "trPrint") { printWithKeys($list, document.getElementById("trKeys"), document.getElementById("trAnswers").checked); return; }
+      else return;
+      save(); draw();
+    });
+    draw();
+  }
+})();
+
+/* Меню-шторка, появление блоков при прокрутке, счётчики на главной */
+(function () {
+  "use strict";
+  var dr = document.getElementById("drawer"), bg = document.getElementById("drawerBg"), btn = document.getElementById("menuBtn");
+  if (dr && bg && btn) {
+    var last = null;
+    var open = function () {
+      last = document.activeElement;
+      document.documentElement.classList.add("dr-open");
+      dr.setAttribute("aria-hidden", "false"); btn.setAttribute("aria-expanded", "true");
+      setTimeout(function () { var f = dr.querySelector(".dr-x"); if (f) f.focus(); }, 60);
+    };
+    var close = function () {
+      document.documentElement.classList.remove("dr-open");
+      dr.setAttribute("aria-hidden", "true"); btn.setAttribute("aria-expanded", "false");
+      if (last && last.focus) last.focus();
+    };
+    btn.addEventListener("click", open);
+    bg.addEventListener("click", close);
+    dr.querySelector(".dr-x").addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.documentElement.classList.contains("dr-open")) close(); });
+    dr.addEventListener("click", function (e) { var a = e.target.closest("a"); if (a && (a.hasAttribute("data-tour") || a.hasAttribute("data-feedback") || a.getAttribute("href").indexOf("#") >= 0)) close(); });
+    window.MBDrawer = { open: open, close: close };
+  }
+
+  // главная: строка таблицы экзаменов целиком кликабельна
+  document.querySelectorAll(".ex-row[data-href]").forEach(function (tr) {
+    tr.addEventListener("click", function (e) { if (!e.target.closest("a")) location.href = tr.getAttribute("data-href"); });
+  });
+
+  // общая главная: слева предметы, справа номера выбранного экзамена и поиск
+  var hd = document.getElementById("hbData");
+  if (hd) {
+    var EX = JSON.parse(hd.textContent), cur = null;
+    var grid = document.getElementById("hbGrid"), msg = document.getElementById("hbMsg"), q = document.getElementById("hbQ");
+    var esc2 = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var word = function (n) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "задача" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "задачи" : "задач"; };
+    var byKey = function (k) { return EX.filter(function (e) { return e.key === k; })[0] || EX[0]; };
+    var pick = function () {
+      var h = location.hash.replace("#", "");
+      return EX.filter(function (e) { return e.key === h; })[0] || null;   // без выбора — главное меню
+    };
+    var render = function () {
+      var e = cur, f = (q.value || "").trim().toLowerCase();
+      document.getElementById("hbName").textContent = e.name;
+      document.getElementById("hbMeta").textContent = e.exam + " " + e.year + " · " + e.count + " заданий · " +
+        (e.fipi ? e.fipi + " " + word(e.fipi) + " ФИПИ" : e.an_only + " аналогов, банк ФИПИ скоро");
+      document.getElementById("hbAct").innerHTML =
+        '<a class="pill" href="' + e.index + '">Все номера и PDF</a><a class="pill" href="' + e.home + 'trenirovka/">Тренировка</a>' +
+        '<a class="pill" href="' + e.home + 'variant/">Случайный вариант</a>';
+      var shown = 0, html = "";
+      [[1, "Часть 1", "краткий ответ"], [2, "Часть 2", "развёрнутый ответ"]].forEach(function (pt) {
+        var list = e.nums.filter(function (n) {
+          return n.part === pt[0] && (!f || n.title.toLowerCase().indexOf(f) >= 0 || String(n.lab) === f || String(n.no) === f);
+        });
+        if (!list.length) return;
+        shown += list.length;
+        var base = shown - list.length;
+        html += '<h2 class="hb-part" style="--i:' + base + '">' + pt[1] + "<span>" + pt[2] + "</span></h2><div class=\"hb-grid\">" + list.map(function (n, ii) {
+          var soon = !n.n;
+          return (soon ? '<div class="card hb-n soon"' : '<a class="card hb-n" href="' + e.home + n.slug + '"') + ' style="--i:' + (base + ii) + '" data-no="' + n.no + '" data-n="' + n.n + '">' +
+            '<span class="hb-no">' + esc2(n.lab) + '</span><span class="hb-t">' + esc2(n.title) + "</span>" +
+            '<span class="hb-c">' + (soon ? "скоро" : n.n) + "</span>" + (soon ? "</div>" : "</a>");
+        }).join("") + "</div>";
+      });
+      grid.innerHTML = html;
+      // поиск по номеру задачи ФИПИ (шесть знаков, например 4A0B1C)
+      var idq = f.toUpperCase();
+      msg.hidden = true;
+      if (/^[0-9A-F]{6}$/.test(idq)) {
+        var hit = null;
+        EX.forEach(function (x) { Object.keys(x.ids).forEach(function (no) {
+          if (!hit && x.ids[no].some(function (id) { return id.toUpperCase() === idq; })) {
+            var n = x.nums.filter(function (m) { return String(m.no) === no; })[0];
+            hit = { x: x, n: n, id: x.ids[no].filter(function (id) { return id.toUpperCase() === idq; })[0] };
+          }
+        }); });
+        msg.hidden = false;
+        msg.innerHTML = hit ? 'Задача ' + esc2(hit.id) + ' — задание ' + esc2(hit.n.lab) + " " + hit.x.exam + ", " + esc2(hit.n.title.toLowerCase()) +
+          '. <a href="' + hit.x.home + hit.n.slug + "#t" + esc2(hit.id) + '">Открыть задачу</a>' : "Задачи " + esc2(idq) + " нет в банке.";
+        if (hit) msg.setAttribute("data-href", hit.x.home + hit.n.slug + "#t" + hit.id); else msg.removeAttribute("data-href");
+      } else if (!shown) {
+        msg.hidden = false; msg.removeAttribute("data-href");
+        msg.textContent = "По запросу «" + q.value.trim() + "» ничего не нашлось. Введите тему (например, «вероятн») или номер задачи ФИПИ из шести знаков.";
+      }
+      try { document.dispatchEvent(new CustomEvent("mb:hub", { detail: { exam: e.key } })); } catch (er) {}
+    };
+    var wel = document.getElementById("hbWelcome"), exv = document.getElementById("hbExam");
+    var set = function (e) {
+      cur = e;
+      wel.hidden = !!e; exv.hidden = !e;
+      document.querySelectorAll(".hb-it[data-exam]").forEach(function (a) {
+        var on = a.getAttribute("data-exam") === (e ? e.key : "");
+        a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+      if (e) { q.value = ""; render(); openGroupOf(e.key); }
+      var view = e ? exv : wel;
+      view.classList.remove("hb-anim"); void view.offsetWidth; view.classList.add("hb-anim");
+      clearTimeout(view._t); view._t = setTimeout(function () { view.classList.remove("hb-anim"); }, 1400);
+      moveInd();
+    };
+    // свёртывание групп ЕГЭ / ОГЭ / Ещё (запоминается)
+    var side = document.querySelector(".hb-side"), ind = side.querySelector(".hb-ind");
+    var closedG = {};
+    try { closedG = JSON.parse(localStorage.getItem("hub-closed") || "{}"); } catch (er) {}
+    var moveInd = function () {
+      var a = side.querySelector("a.hb-it.on");
+      if (!a || !a.offsetParent || a.closest(".hb-grp.closed") || getComputedStyle(ind).display === "none") { ind.style.opacity = "0"; return; }
+      var sr = side.getBoundingClientRect(), ar = a.getBoundingClientRect();
+      ind.style.transform = "translateY(" + (ar.top - sr.top) + "px)"; ind.style.height = ar.height + "px"; ind.style.opacity = "1";
+    };
+    side.querySelectorAll(".hb-grp").forEach(function (g) {
+      var key = g.getAttribute("data-g"), btn = g.querySelector(".hb-gh");
+      var apply = function (closed) {
+        g.classList.toggle("closed", closed); btn.setAttribute("aria-expanded", closed ? "false" : "true");
+      };
+      apply(!!closedG[key]);
+      btn.addEventListener("click", function () {
+        var closed = !g.classList.contains("closed");
+        apply(closed); closedG[key] = closed;
+        try { localStorage.setItem("hub-closed", JSON.stringify(closedG)); } catch (er) {}
+        var t0 = performance.now();
+        (function follow() { moveInd(); if (performance.now() - t0 < 420) requestAnimationFrame(follow); })();
+      });
+    });
+    var openGroupOf = function (key) {
+      var a = side.querySelector('a.hb-it[data-exam="' + key + '"]'), g = a && a.closest(".hb-grp");
+      if (g && g.classList.contains("closed")) g.querySelector(".hb-gh").click();
+    };
+    window.addEventListener("resize", moveInd);
+    document.querySelectorAll("[data-exam]").forEach(function (a) {
+      if (a.tagName !== "A") return;
+      a.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var k = a.getAttribute("data-exam");
+        history.pushState(null, "", k ? "#" + k : location.pathname);
+        set(k ? byKey(k) : null);
+        window.scrollTo(0, 0);
+      });
+    });
+    window.addEventListener("popstate", function () { set(pick()); });
+    // сменяющаяся строка на главной: цифры → новость → факт…; текст «печатается»
+    var tk = document.getElementById("tick"), tdata = document.getElementById("tickData");
+    if (tk && tdata) {
+      var slides = JSON.parse(tdata.textContent), dots = document.getElementById("tickDots");
+      var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var at = 0, timer = null, typing = null, paused = false;
+      dots.innerHTML = slides.map(function (_, k) { return '<button type="button" role="tab" aria-label="' + (k + 1) + '"></button>'; }).join("");
+      var dotEls = dots.querySelectorAll("button");
+      var build = function (sl) {
+        var el = document.createElement("div");
+        el.className = "tick-slide" + (sl.kind === "stats" ? "" : " msg");
+        el.setAttribute("data-kind", sl.kind);
+        if (sl.kind === "stats") {
+          el.innerHTML = sl.items.map(function (x) { return '<div class="tick-st"><b>' + x[0] + "</b><span>" + esc2(x[1]) + "</span></div>"; }).join("");
+        } else {
+          el.innerHTML = '<span class="tick-lab">' + esc2(sl.label) + '</span><span class="tick-txt"></span>';
+        }
+        return el;
+      };
+      var show = function (k) {
+        clearTimeout(timer); clearInterval(typing);
+        at = (k + slides.length) % slides.length;
+        var old = tk.querySelector(".tick-slide.on");
+        var el = build(slides[at]);
+        tk.appendChild(el);
+        if (old) { old.classList.remove("on"); old.classList.add("out"); setTimeout(function () { old.remove(); }, 600); }
+        requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
+        dotEls.forEach(function (d, n) { d.classList.toggle("on", n === at); d.setAttribute("aria-selected", n === at ? "true" : "false"); });
+        var hold = 5200;
+        if (slides[at].kind !== "stats") {
+          var tx = el.querySelector(".tick-txt"), full = slides[at].text, c = 0;
+          if (calm) { tx.textContent = full; tx.classList.add("done"); }
+          else {
+            typing = setInterval(function () {
+              c += 1; tx.textContent = full.slice(0, c);
+              if (c >= full.length) { clearInterval(typing); tx.classList.add("done"); }
+            }, 26);
+            hold = 26 * full.length + 3600;
+          }
+        }
+        var next = function () { if (paused) { timer = setTimeout(next, 800); return; } show(at + 1); };
+        timer = setTimeout(next, hold);
+      };
+      tk.innerHTML = "";
+      dotEls.forEach(function (d, n) { d.addEventListener("click", function () { show(n); }); });
+      var hello2 = document.getElementById("hbWelcome");
+      hello2.addEventListener("pointerenter", function () { paused = true; });
+      hello2.addEventListener("pointerleave", function () { paused = false; });
+      show(0);
+    }
+    q.addEventListener("input", render);
+    document.getElementById("hbSearch").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var h = msg.getAttribute("data-href");
+      if (h) { location.href = h; return; }
+      var first = grid.querySelector("a.hb-n");
+      if (first && q.value.trim()) location.href = first.getAttribute("href");
+    });
+    set(pick());
+  }
+})();
+
+/* Тёмная тема: переключатель в шапке и в меню; выбор запоминается */
+(function () {
+  var root = document.documentElement;
+  var sync = function () {
+    var dark = root.getAttribute("data-theme") === "dark";
+    document.querySelectorAll(".thm:not(.wnt)").forEach(function (b) { b.setAttribute("aria-pressed", dark); b.title = dark ? "Светлая тема" : "Тёмная тема"; b.setAttribute("aria-label", b.title); });
+    document.querySelectorAll("[data-thm-state]").forEach(function (i) { i.textContent = dark ? "вкл" : "выкл"; });
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", dark ? "#0e1013" : "#f2f3f5");
+  };
+  var set = function (t) {
+    root.classList.add("thm-anim"); root.setAttribute("data-theme", t);
+    try { localStorage.setItem("theme", t); } catch (e) {}
+    sync(); setTimeout(function () { root.classList.remove("thm-anim"); }, 400);
+  };
+  document.addEventListener("click", function (e) {
+    if (e.target.closest(".thm:not(.wnt), [data-thm]")) set(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+  // пока пользователь сам не выбрал — следуем за системой
+  if (window.matchMedia) {
+    var mq = matchMedia("(prefers-color-scheme: dark)"), own = function () { try { return localStorage.getItem("theme"); } catch (e) { return null; } };
+    var on = function () { if (!own()) { root.setAttribute("data-theme", mq.matches ? "dark" : "light"); sync(); } };
+    if (mq.addEventListener) mq.addEventListener("change", on);
+  }
+  sync();
+})();
+
+/* ---------- зимнее оформление: новогодняя шапка с гирляндой, логотип и снежинки; выключается в меню ---------- */
+(function () {
+  var now = new Date(), m = now.getMonth() + 1, d = now.getDate();
+  var season = m === 12 || (m === 1 && d <= 20);
+  if (!season) return;
+  var root = document.documentElement, ROOT = document.body.getAttribute("data-root") || "";
+  var get = function () { try { return localStorage.getItem("winter"); } catch (e) { return null; } };
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cv = null, raf = 0, flakes = [], sprites = {};
+  document.querySelectorAll("[data-winter]").forEach(function (b) { b.hidden = false; });
+  function logos(on) {
+    document.querySelectorAll(".logo img").forEach(function (i) {
+      if (!i.getAttribute("data-src0")) i.setAttribute("data-src0", i.getAttribute("src"));
+      i.src = on ? ROOT + "brand/logo-winter-128.png" : i.getAttribute("data-src0");
+    });
+  }
+  // гирлянда под шапкой: провод волной и лампочки
+  function garland(on) {
+    var bar = document.querySelector("header.bar"); if (!bar) return;
+    var g = bar.querySelector(".garland");
+    if (!on) { if (g) g.remove(); return; }
+    if (g) return;
+    g = document.createElement("div"); g.className = "garland"; g.setAttribute("aria-hidden", "true");
+    var W = 1200, n = 30, step = W / n, path = "M0 4", bulbs = "";
+    var cols = ["#e3000f", "#f5b300", "#1f9d55", "#2b6fff"];
+    for (var i = 0; i < n; i++) {
+      var x0 = i * step, xm = x0 + step / 2, x1 = x0 + step;
+      path += " Q" + xm.toFixed(1) + " 13 " + x1.toFixed(1) + " 4";
+      bulbs += '<g class="gb gb' + (i % 4) + '" style="animation-delay:' + ((i * 0.37) % 2.4).toFixed(2) + 's"><rect x="' + (xm - 1.6).toFixed(1) +
+        '" y="7.5" width="3.2" height="3" rx=".6" fill="#8a8f99"/><ellipse cx="' + xm.toFixed(1) + '" cy="14.2" rx="3.4" ry="4.6" fill="' + cols[i % 4] + '"/></g>';
+    }
+    g.innerHTML = '<svg viewBox="0 0 ' + W + ' 20" preserveAspectRatio="none"><path d="' + path + '" fill="none" stroke="#5b616c" stroke-width="1.2"/>' + bulbs + "</svg>";
+    bar.appendChild(g);
+  }
+  // снежинка: шесть лучей с веточками, рисуется один раз в нужном размере и цвете
+  function sprite(r, col) {
+    var k = r + col; if (sprites[k]) return sprites[k];
+    var c = document.createElement("canvas"), dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(r * 2 + 4);
+    c.width = c.height = S * dpr;
+    var x = c.getContext("2d"); x.scale(dpr, dpr); x.translate(S / 2, S / 2);
+    x.strokeStyle = col; x.lineCap = "round"; x.lineWidth = Math.max(1, r / 7);
+    for (var i = 0; i < 6; i++) {
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r);
+      var b1 = -r * 0.55, b2 = -r * 0.8, w = r * 0.28;
+      x.moveTo(0, b1); x.lineTo(-w, b1 - w); x.moveTo(0, b1); x.lineTo(w, b1 - w);
+      x.moveTo(0, b2); x.lineTo(-w * 0.6, b2 - w * 0.6); x.moveTo(0, b2); x.lineTo(w * 0.6, b2 - w * 0.6);
+      x.stroke(); x.rotate(Math.PI / 3);
+    }
+    sprites[k] = c; return c;
+  }
+  function snow(on) {
+    if (!on) { if (cv) { cancelAnimationFrame(raf); cv.remove(); cv = null; flakes = []; } return; }
+    if (cv) return;
+    cv = document.createElement("canvas"); cv.className = "snow"; cv.setAttribute("aria-hidden", "true");
+    document.body.appendChild(cv);
+    var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
+    var mk = function (any) {
+      return { x: Math.random() * W, y: any ? Math.random() * H : -20, r: 4 + Math.random() * 7, v: (0.35 + Math.random() * 0.6) * (calm ? 0.35 : 1),
+        a: Math.random() * 6.28, s: 0.004 + Math.random() * 0.008, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.01, o: 0.55 + Math.random() * 0.4 };
+    };
+    var size = function () {
+      W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(Math.min(38, W * H / 34000));          // немного снежинок: на телефоне ~12
+      while (flakes.length < n) flakes.push(mk(true));
+      flakes.length = n;
+    };
+    size(); window.addEventListener("resize", size);
+    var last = 0;
+    var tick = function (t) {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden) return;
+      var k = last ? Math.min(3, (t - last) / 16.7) : 1; last = t;
+      ctx.clearRect(0, 0, W, H);
+      var dark = root.getAttribute("data-theme") === "dark", col = dark ? "#e9f0ff" : "#7d9bd6";
+      flakes.forEach(function (f, i) {
+        f.y += f.v * k; f.a += f.s * k; f.x += Math.sin(f.a) * 0.4 * k; f.rot += f.vr * k;
+        if (f.y > H + 20) flakes[i] = f = mk(false);
+        var sp = sprite(Math.round(f.r), col), sz = sp.width / dpr;
+        ctx.globalAlpha = f.o * (dark ? 0.8 : 0.85);
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.drawImage(sp, -sz / 2, -sz / 2, sz, sz); ctx.restore();
+      });
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function apply() {
+    var on = get() !== "0";
+    root.classList.toggle("winter", on);
+    logos(on); garland(on); snow(on);
+    document.querySelectorAll("[data-winter-state]").forEach(function (i) { i.textContent = on ? "вкл" : "выкл"; });
+    document.querySelectorAll(".wnt").forEach(function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.title = on ? "Выключить зимнее оформление" : "Включить зимнее оформление"; });
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-winter]")) return;
+    try { localStorage.setItem("winter", get() === "0" ? "1" : "0"); } catch (er) {}
+    apply();
+  });
+  apply();
+})();
+
+/* ---------- шапка прилипает к верху при прокрутке ---------- */
+(function () {
+  var bar = document.querySelector("header.bar"); if (!bar) return;
+  var on = false;
+  function upd() { var s = window.scrollY > 24; if (s !== on) { on = s; bar.classList.toggle("stuck", s); } }
+  window.addEventListener("scroll", upd, { passive: true }); upd();
+})();
