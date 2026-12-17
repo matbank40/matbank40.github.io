@@ -13,7 +13,10 @@
     opt = opt || {};
     var h = { "Content-Type": "application/json" }, t = token();
     if (t) h.Authorization = "Bearer " + t;
-    return fetch(API + path, { method: opt.method || "GET", headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined })
+    var ctl = window.AbortController && !opt.method ? new AbortController() : null, lim = ctl && setTimeout(function () { ctl.abort(); }, 20000);
+    return fetch(API + path, { method: opt.method || "GET", headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, signal: ctl ? ctl.signal : undefined })
+      .catch(function () { throw new Error("Сервер не ответил. Проверьте связь и повторите."); })
+      .finally(function () { clearTimeout(lim); })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Сервер недоступен"); e.status = r.status; throw e; } return j; }); });
   };
   var num = function (x) { return Math.round(x || 0).toLocaleString("ru-RU"); };
@@ -155,7 +158,9 @@
   };
   root.querySelector("#admTabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) show(b.getAttribute("data-tab")); });
   var wait = function (k) { pane(k).innerHTML = '<section class="card adm-card"><p class="wait">Загружаю…</p></section>'; };
-  var fail = function (k, e) { pane(k).innerHTML = '<section class="card adm-card"><p class="bad">' + esc(e.message) + "</p></section>"; };
+  var fail = function (k, e) { pane(k).innerHTML = '<section class="card adm-card"><p class="bad">' + esc(e.message) + '</p><button type="button" class="btn ghost sm" data-retry>Повторить</button></section>';
+    pane(k).querySelector("[data-retry]").onclick = function () { LOAD[k](); };
+  };
   var card = function (title, body, extra, cls) {
     return '<section class="card adm-card' + (cls ? " " + cls : "") + '"><div class="adm-ch-h"><h2>' + title + "</h2>" + (extra || "") + "</div>" + body + "</section>";
   };
@@ -214,6 +219,7 @@
         loaded.tasks = 0; statsCache = null; LOAD.over();
       };
       statsCache = s;
+      getUsers().catch(function () {});
     }).catch(function (e) {
       if (e.status === 403) { sub.innerHTML = "Этот аккаунт не администратор. Добавьте его ID в <code>ADMIN_IDS</code> в файле <code>.env</code> на сервере и перезапустите сервис."; root.hidden = true; return; }
       fail("over", e);
@@ -224,9 +230,15 @@
   /* ---------- Пользователи ---------- */
   var U = { all: [], q: "", plus: "all", prov: "all", act: "all", sort: "seen_at", dir: -1, page: 0 };
   var PER = 50;
+  // список загружаем заранее, сразу после «Обзора»: вкладка открывается без ожидания
+  var usersReq = null;
+  var getUsers = function () {
+    if (!usersReq) usersReq = api("/api/admin/users").catch(function (e) { usersReq = null; throw e; });
+    return usersReq;
+  };
   LOAD.users = function () {
     wait("users");
-    api("/api/admin/users").then(function (j) { U.all = j.users; drawUsers(true); }).catch(function (e) { fail("users", e); });
+    getUsers().then(function (j) { U.all = j.users; drawUsers(true); }).catch(function (e) { fail("users", e); });
   };
   var filtered = function () {
     var q = U.q.toLowerCase(), t = NOW();
@@ -488,7 +500,7 @@
   /* ---------- Plus и оплаты ---------- */
   LOAD.plus = function () {
     wait("plus");
-    Promise.all([api("/api/admin/payments"), U.all.length ? Promise.resolve({ users: U.all }) : api("/api/admin/users")]).then(function (r) {
+    Promise.all([api("/api/admin/payments"), U.all.length ? Promise.resolve({ users: U.all }) : getUsers()]).then(function (r) {
       if (!U.all.length) U.all = r[1].users;
       drawPlus(r[0].payments, U.all);
     }).catch(function (e) { fail("plus", e); });

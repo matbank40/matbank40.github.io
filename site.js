@@ -1,4 +1,63 @@
 /* Банк задач ЕГЭ: проверка ответа, решение, увеличение рисунка, случайный вариант. */
+/* ---------- быстрая загрузка: формулы порциями, движок только где нужен ---------- */
+(function () {
+  "use strict";
+  var B = document.body, cfg = window.MathJax, URL_MJ = (B.getAttribute("data-root") || "") + "mathjax/tex-mml-svg.js?v=322";
+  if (cfg && cfg.tex && !B.classList.contains("k-egkr")) {   // у ЕГКР своя очередь формул
+    if (!document.querySelector('script[src*="mathjax/"]')) {
+      // на странице нет готовых формул: движок (≈700 КБ) загрузится при первой формуле
+      var engine = null;
+      var start = function () {
+        if (!engine) engine = new Promise(function (ok, bad) {
+          var sc = document.createElement("script"); sc.src = URL_MJ;
+          sc.onload = function () { ok(MathJax.startup.promise); };
+          sc.onerror = function () { sc.remove(); engine = null; bad(new Error("MathJax")); };
+          document.head.appendChild(sc);
+        });
+        return engine;
+      };
+      cfg.startup = { typeset: false };
+      cfg.typesetPromise = function (nodes) {
+        var has = (nodes || [B]).some(function (n) { return n && (n.querySelector("math") || /\$|\\\(/.test(n.textContent)); });
+        return has ? start().then(function () { return MathJax.typesetPromise(nodes); }) : Promise.resolve();
+      };
+      if (B.classList.contains("k-train")) window.addEventListener("load", function () { setTimeout(function () { start().catch(function () {}); }, 1500); });
+    } else {
+      var arts = [].slice.call(document.querySelectorAll("article.task"));
+      if (arts.length > 8) cfg.startup = { typeset: false, pageReady: function () {
+        // сначала задачи на экране, потом ниже, потом выше; между порциями страница успевает отвечать на нажатия
+        var left = arts.slice();
+        [].forEach.call(document.querySelectorAll(".tex, math"), function (n) {
+          if (!n.closest("article.task") && !(n.parentNode.closest && n.parentNode.closest(".tex, math")) && !n.closest("mjx-container")) left.push(n);
+        });
+        window.addEventListener("beforeprint", function () { var l = left; left = []; if (l.length) try { MathJax.typeset(l); } catch (e) {} });
+        var order = function () {   // положение задач на экране меняется при прокрутке — порядок уточняем перед каждой порцией
+          var h = innerHeight;
+          left = left.map(function (el, i) {
+            var r = el.getBoundingClientRect();
+            return [r.bottom < -100 ? 1e7 - r.bottom : r.top < h ? Math.max(0, r.top) : r.top, i, el];
+          }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
+        };
+        return new Promise(function (done) {
+          var work = function () {
+            order();
+            var until = performance.now() + 40;
+            var one = function () {
+              if (!left.length) return done();
+              if (performance.now() > until && !document.hidden) return setTimeout(work, 0);
+              MathJax.typesetPromise([left.shift()]).catch(function () {}).then(one);
+            };
+            one();
+          };
+          work();
+        });
+      } };
+    }
+  }
+  // повторные заходы: движок формул, шрифты и рисунки берутся с устройства
+  if ("serviceWorker" in navigator && /^(matbank\.ru|localhost)$/.test(location.hostname))
+    window.addEventListener("load", function () { setTimeout(function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); }, 2000); });
+})();
 (function () {
   "use strict";
 
