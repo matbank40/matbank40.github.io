@@ -5,15 +5,20 @@
 (function () {
   "use strict";
 
+  var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)");
   var scene = function (fig) {
     var all = fig.querySelectorAll("[data-s],[data-h],[data-x]"), max = 1;
     all.forEach(function (e) { ["s", "h", "x"].forEach(function (k) { if (e.dataset[k]) max = Math.max(max, +e.dataset[k]); }); });
-    var caps = fig.querySelectorAll(".sc-cap [data-s]"), step = 0, timer = null, played = false;
+    var caps = fig.querySelectorAll(".sc-cap [data-s]"), step = 0, timer = null, manual = !!(reduced && reduced.matches), seen = false;
     var nav = document.createElement("div"); nav.className = "sc-nav";
     var dots = "";
     for (var i = 1; i <= max; i++) dots += '<button type="button" data-go="' + i + '" aria-label="Шаг ' + i + '"></button>';
-    nav.innerHTML = '<div class="sc-dots">' + dots + '</div><button type="button" class="sc-again" data-go="again">Ещё раз</button>';
+    nav.innerHTML = '<div class="sc-dots">' + dots + '</div><button type="button" class="sc-again" data-go="play">Пауза</button>';
     fig.appendChild(nav);
+    var play = nav.querySelector(".sc-again"), steps = nav.querySelectorAll(".sc-dots button");
+    function label() {
+      play.textContent = step === max ? "Ещё раз" : manual ? "Продолжить" : "Пауза";
+    }
     var show = function (n) {
       step = n;
       all.forEach(function (e) {
@@ -23,34 +28,50 @@
         if (d.x) e.classList.toggle("gone", n >= +d.x);
       });
       caps.forEach(function (c) { c.classList.toggle("cur", +c.dataset.s === n); });
-      nav.querySelectorAll("[data-go]").forEach(function (b) { if (b.dataset.go !== "again") b.classList.toggle("on", +b.dataset.go <= n); });
+      steps.forEach(function (b) {
+        b.classList.toggle("on", +b.dataset.go <= n);
+        if (+b.dataset.go === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      });
+      label();
     };
     var stop = function () { clearTimeout(timer); timer = null; };
-    var seen = false, manual = false;
-    var tick = function () {   // следующий шаг через паузу; идёт только пока сценка целиком на экране
+    function schedule() {
       stop();
-      if (step >= max || !seen) return;
-      timer = setTimeout(function () { show(step + 1); tick(); }, +fig.dataset.ms || 2600);
-    };
-    var play = function (from) { manual = false; played = true; show(from || 1); tick(); };
+      if (step >= max || manual || !seen || document.hidden || !fig.isConnected) return;
+      timer = setTimeout(function () {
+        if (document.hidden || !fig.isConnected) return;
+        show(step + 1);
+        schedule();
+      }, +fig.dataset.ms || 2600);
+    }
     nav.addEventListener("click", function (e) {
       var b = e.target.closest("[data-go]"); if (!b) return;
-      if (b.dataset.go === "again") play(1); else { manual = played = true; stop(); show(+b.dataset.go); }
+      if (b === play) {
+        if (step === max) { manual = false; show(1); }
+        else { manual = !manual; label(); }
+      } else {
+        manual = true;
+        show(+b.dataset.go);
+      }
+      schedule();
     });
-    show(0);
-    if (!("IntersectionObserver" in window)) { seen = true; play(1); return; }
-    new IntersectionObserver(function (es) {
-      es.forEach(function (en) {
-        var vh = window.innerHeight || 800, h = en.intersectionRect.height;
-        // «видно»: сценка почти целиком в окне (или занимает почти весь экран, если выше него)
-        var now = en.isIntersecting && (en.intersectionRatio >= 0.9 || h >= vh * 0.85);
-        if (now === seen) return;
-        seen = now;
-        if (!seen) { stop(); return; }                 // ушла с экрана — ставим на паузу
-        if (!played) setTimeout(function () { if (seen && !played) play(1); }, 400);   // первый раз — с самого начала
-        else if (!manual) tick();                      // вернулись — продолжаем с того же шага
-      });
-    }, { threshold: [0, .1, .2, .3, .4, .5, .6, .7, .8, .85, .9, .95, 1] }).observe(fig);
+    // Первый шаг виден сразу, в том числе в коротком окне и без автопрокрутки.
+    show(1);
+    document.addEventListener("visibilitychange", schedule);
+    if (reduced && reduced.addEventListener) reduced.addEventListener("change", function () {
+      if (reduced.matches) { manual = true; label(); stop(); }
+    });
+    if (!("IntersectionObserver" in window)) { seen = true; schedule(); return; }
+    var observer = new IntersectionObserver(function (entries) {
+      var en = entries[entries.length - 1];
+      if (!fig.isConnected) {
+        stop(); observer.disconnect(); document.removeEventListener("visibilitychange", schedule); return;
+      }
+      var visible = en.isIntersecting && (en.intersectionRatio >= 0.8 ||
+        en.intersectionRect.height >= (window.innerHeight || 800) * 0.75);
+      if (visible !== seen) { seen = visible; schedule(); }
+    }, { threshold: [0, .1, .2, .3, .4, .5, .6, .7, .75, .8, .9, 1] });
+    observer.observe(fig);
   };
 
   var init = function (root) { root.querySelectorAll("figure.sc").forEach(function (f) { if (!f.dataset.on) { f.dataset.on = 1; scene(f); } }); };

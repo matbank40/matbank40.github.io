@@ -195,7 +195,11 @@
     if (retry) ss("mb-retry", null);   // «Решить заново»: засчитывается только первый ответ
     api("/api/attempt", { method: "POST", body: { exam: EXAM, no: no, task_id: tid, ok: e.detail.ok, retry: retry,
       answer: e.detail.answer, src: art.getAttribute("data-src") || "fipi" } })
-      .then(function () { mark(art, e.detail.ok); }).catch(function () {});
+      .then(function () {
+        if (taskUser !== token()) return;
+        recent[tid] = e.detail.ok ? 1 : 0;
+        mark(art, e.detail.ok);
+      }).catch(function () {});
   });
 
   // «Решить заново» из работы над ошибками: первый ответ на эту задачу — новый подход
@@ -209,7 +213,8 @@
   var FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4.5M6 5h10.5l-2 4 2 4H6"/></svg>';
   function hardBtns(root) {
     if (!marks) return;
-    root.querySelectorAll("article.task[data-no]").forEach(function (a) {
+    var list = root.matches && root.matches("article.task[data-no]") ? [root] : root.querySelectorAll("article.task[data-no]");
+    list.forEach(function (a) {
       var tools = a.querySelector(".tools"); if (!tools) return;
       var b = tools.querySelector(".hard-btn"), id = a.id.replace(/^t/, "");
       if (!b) {
@@ -235,47 +240,61 @@
         var i = marks.marked.indexOf(id);
         if (on && i < 0) { marks.marked.push(id); if (marks.open.indexOf(id) < 0) marks.open.push(id); }
         if (!on && i >= 0) marks.marked.splice(i, 1);
-        hardBtns(a.parentNode);
+        hardBtns(a);
         toast(on ? 'Задача в работе над ошибками. Решите её заново позже — уберём, когда ответите верно с первого раза. <a href="' + ROOT + 'kabinet/#cabPlus">Открыть</a>' : "Отметка снята.");
       }).catch(function (er) { toast(esc(er.message)); }).then(function () { b.disabled = false; });
   });
-  if (token() && EXAM !== "hub") {
+  // Наблюдаем только за списками, где задачи меняются без перезагрузки.
+  // Формулы, кнопки и черновики не должны запускать повторный обход всего документа.
+  var taskList = document.querySelector("#variant, #trList, #sList, #taskList");
+  var taskUser = token(), progress, recent = Object.create(null);
+  if (taskUser && EXAM !== "hub" && (taskList || document.querySelector("article.task[data-no]"))) {
     api("/api/plus/marks?exam=" + EXAM).then(function (j) {
-      if (!j.plus) return;
+      if (!j.plus || token() !== taskUser) return;
       marks = j; hardBtns(document);
-      ["trList", "variant", "taskList"].forEach(function (id) {
-        var box = document.getElementById(id); if (!box) return;
-        new MutationObserver(function () { hardBtns(box); }).observe(box, { childList: true, subtree: true });
-      });
-      new MutationObserver(function (ms) { if (ms.some(function (m) { return m.addedNodes.length; })) hardBtns(document); })
-        .observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
     }).catch(function () {});
   }
 
-  // отметки «уже решал» на странице номера и в подборках
-  function markAll(root, solved) {
-    root.querySelectorAll("article.task").forEach(function (a) {
-      var v = solved[a.id.replace(/^t/, "")];
-      if (v !== undefined) mark(a, v === 1);
+  function progressForPage(no) {
+    if (!progress) {
+      progress = api("/api/solved?exam=" + EXAM + (no ? "&no=" + no : ""))
+        .then(function (j) { return j.solved || {}; })
+        .catch(function () { progress = null; return {}; });
+    }
+    return progress;
+  }
+  function markTasks(articles, no) {
+    if (!articles.length || token() !== taskUser) return;
+    progressForPage(no).then(function (solved) {
+      if (token() !== taskUser) return;
+      articles.forEach(function (a) {
+        if (!a.isConnected) return;
+        var id = a.id.replace(/^t/, "");
+        var value = recent[id] !== undefined ? recent[id] : solved[id];
+        if (value !== undefined) mark(a, value === 1);
+      });
     });
   }
-  if (token()) {
-    var arts = document.querySelectorAll("section.doc article.task[data-no]");
-    if (document.body.classList.contains("k-egkr")) {
-      api("/api/solved?exam=" + EXAM).then(function (j) { markAll(document, j.solved || {}); }).catch(function () {});
+  if (taskUser) {
+    if (taskList) {
+      markTasks(taskList.querySelectorAll("article.task"));
+      new MutationObserver(function (records) {
+        var added = [];
+        records.forEach(function (m) {
+          if (m.target !== taskList && !m.target.classList.contains("vslot")) return;
+          m.addedNodes.forEach(function (el) {
+            if (el.nodeType !== 1) return;
+            var a = el.matches(".vslot") ? el.querySelector("article.task") : el;
+            if (a && a.matches("article.task")) { added.push(a); hardBtns(a); }
+          });
+        });
+        markTasks(added);
+      }).observe(taskList, { childList: true, subtree: taskList.id === "variant" });
+    } else {
+      var examArchive = document.body.classList.contains("k-egkr");
+      var arts = document.querySelectorAll(examArchive ? "article.task[data-no]" : "section.doc article.task[data-no]");
+      if (arts.length) markTasks(arts, examArchive ? null : arts[0].getAttribute("data-no"));
     }
-    if (arts.length) {
-      api("/api/solved?exam=" + EXAM + "&no=" + arts[0].getAttribute("data-no")).then(function (j) { markAll(document, j.solved || {}); }).catch(function () {});
-    }
-    ["trList", "variant"].forEach(function (id) {
-      var box = document.getElementById(id); if (!box) return;
-      var cache = null;
-      new MutationObserver(function () {
-        if (!box.querySelector("article.task")) return;
-        (cache ? Promise.resolve(cache) : api("/api/solved?exam=" + EXAM).then(function (j) { cache = j.solved || {}; return cache; }))
-          .then(function (s) { markAll(box, s); }).catch(function () {});
-      }).observe(box, { childList: true });
-    });
   }
 
   // общая главная: прогресс на плитках выбранного экзамена
