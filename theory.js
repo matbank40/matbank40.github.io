@@ -5,11 +5,10 @@
 (function () {
   "use strict";
 
-  var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)");
   var scene = function (fig) {
     var all = fig.querySelectorAll("[data-s],[data-h],[data-x]"), max = 1;
     all.forEach(function (e) { ["s", "h", "x"].forEach(function (k) { if (e.dataset[k]) max = Math.max(max, +e.dataset[k]); }); });
-    var caps = fig.querySelectorAll(".sc-cap [data-s]"), step = 0, timer = null, manual = !!(reduced && reduced.matches), seen = false;
+    var caps = fig.querySelectorAll(".sc-cap [data-s]"), step = 0, timer = null, manual = false, seen = false;
     var nav = document.createElement("div"); nav.className = "sc-nav";
     var dots = "";
     for (var i = 1; i <= max; i++) dots += '<button type="button" data-go="' + i + '" aria-label="Шаг ' + i + '"></button>';
@@ -58,9 +57,6 @@
     // Первый шаг виден сразу, в том числе в коротком окне и без автопрокрутки.
     show(1);
     document.addEventListener("visibilitychange", schedule);
-    if (reduced && reduced.addEventListener) reduced.addEventListener("change", function () {
-      if (reduced.matches) { manual = true; label(); stop(); }
-    });
     if (!("IntersectionObserver" in window)) { seen = true; schedule(); return; }
     var observer = new IntersectionObserver(function (entries) {
       var en = entries[entries.length - 1];

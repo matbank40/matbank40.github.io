@@ -1532,7 +1532,7 @@
     sprites[k] = c; return c;
   }
   function snow(on) {
-    if (!on || (reduced && reduced.matches)) {
+    if (!on) {
       if (stopSnow) stopSnow();
       return;
     }
@@ -1564,7 +1564,8 @@
       if (t + 0.5 < next && !dirty) return;
       if (dirty) size();
       next = next && t - next < interval ? next + interval : t + interval;
-      var k = last ? Math.min(3, (t - last) / 16.7) : 1;
+      // при системном уменьшении движения снег падает медленнее, но не пропадает
+      var k = (last ? Math.min(3, (t - last) / 16.7) : 1) * (reduced && reduced.matches ? 0.35 : 1);
       last = t;
       ctx.clearRect(0, 0, W, H);
       var dark = root.getAttribute("data-theme") === "dark", col = dark ? "#e9f0ff" : "#7d9bd6";
@@ -1592,7 +1593,6 @@
     document.addEventListener("visibilitychange", visibility);
     visibility();
   }
-  if (reduced && reduced.addEventListener) reduced.addEventListener("change", function () { snow(get() !== "0"); });
   function apply() {
     var on = get() !== "0";
     root.classList.toggle("winter", on);

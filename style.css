@@ -1312,7 +1312,7 @@ html.shade-lock, html.shade-lock body { overflow: hidden; }
 .sol-geo figcaption, .sol-flat figcaption { text-align: center; }
 
 /* зимнее оформление: снег поверх страницы, но не мешает нажатиям */
-body.k-admin .snow, body.k-egkr .snow, body.k-task .snow, body.k-variant .snow, body.k-train .snow, body.k-search .snow { opacity: .45; }
+body.k-admin .snow, body.k-egkr .snow, body.k-task .snow, body.k-variant .snow, body.k-train .snow, body.k-search .snow { opacity: .7; }
 body.kb-open canvas.snow { opacity: .12; }
 .snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
 @media print { .snow { display: none !important; } }
