@@ -1664,6 +1664,13 @@
       url: "/novosti/#egkr-15-12-2026", btn: "К новости и вариантам"
     });
   }
+  if (!items.some(function (it) { return it.id === "larin-egkr-18-12-2026"; })) {
+    items.unshift({
+      id: "larin-egkr-18-12-2026", d: "2026-12-18", t: "Появились варианты Ларина, вернулись варианты ЕГКР",
+      li: [["Варианты Ларина № 543 и 544", "новый раздел, по 20 заданий с проверкой ответов."], ["ЕГКР, варианты 951–957", "снова на сайте, теперь с пошаговыми решениями."]],
+      url: "/novosti/#larin-543-544", btn: "Читать новость"
+    });
+  }
   var KEY = "mb-ntf-seen", MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   var raw = ls(KEY), seen = {};
