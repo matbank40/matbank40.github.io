@@ -438,7 +438,15 @@
     var hm = p.querySelector("#hardMore"); if (hm) hm.onclick = function () { T.shown += 10; drawTasks(s); };
     var box = p.querySelector("#hardL"), part = hl.slice(0, T.shown);
     if (!part.length) return;
-    var need = {}; part.forEach(function (t) { need[t.no] = 1; });
+    function archiveLink(t) {
+      var m = /^v(54[34]|95[1-7])-(20|1[0-9]|[1-9])$/.exec(t.task_id);
+      if (!m || t.exam === "oge") return null;
+      var l = m[1][0] === "5";
+      if (!l && m[2] === "20") return null;
+      return { href: ROOT + (l ? "larin/" : "egkr/") + "#t" + t.task_id, no: m[2],
+        label: (l ? "Ларин" : "ЕГКР") + " · Вариант " + m[1] + " · Задание " + m[2] };
+    }
+    var need = {}; part.forEach(function (t) { if (!archiveLink(t)) need[t.no] = 1; });
     Promise.all(Object.keys(need).map(function (no) { return taskData(T.exam, no).then(function (m) { return [no, m]; }); })).then(function (res) {
       var data = {}; res.forEach(function (x) { data[x[0]] = x[1]; });
       box.innerHTML = part.map(function (t, i) {
@@ -447,7 +455,9 @@
         var dd = (data[t.no] || {})[t.task_id], tmp = document.createElement("div"); tmp.innerHTML = dd ? dd.html : "";
         tmp.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });
         var snip = tmp.textContent.trim() ? tmp.innerHTML : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.task_id);
-        return '<a class="ah" href="' + href + '" target="_blank" rel="noopener"><span class="ah-r">' + (i + 1) + '</span><span class="ah-no">№ ' + t.no + '</span><span class="ah-t tex">' + snip + "</span>" +
+        var archive = archiveLink(t);
+        if (archive) { href = archive.href; snip = archive.label; }
+        return '<a class="ah" href="' + esc(href) + '" target="_blank" rel="noopener"><span class="ah-r">' + (i + 1) + '</span><span class="ah-no">№ ' + (archive ? archive.no : t.no) + '</span><span class="ah-t tex">' + snip + "</span>" +
           '<span class="ah-s"><b class="acc ' + accCls(a) + '">' + a + "%</b>" + meter(a) + "<small>" + t.good + " из " + t.n + " верно · " + t.users + " " + word(t.users, "ученик", "ученика", "учеников") + "</small></span></a>";
       }).join("");
       if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).catch(function () {});

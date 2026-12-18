@@ -718,13 +718,15 @@
       };
       paint();
     };
-    function egkrTask(item, base) {
+    function archiveTask(item, base) {
+      var l = /^v(54[34])-(20|1[0-9]|[1-9])$/.exec(item.id);
+      if (l) return { href: base + "larin/#t" + item.id, number: l[2], label: "Ларин · Вариант " + l[1] + " · Задание " + l[2] };
       var m = /^v(95[1-7])-(1[0-9]|[1-9])$/.exec(item.id);
       if (!m) return null;
       return { href: base + "egkr/#t" + item.id, label: "ЕГКР 15 декабря · Вариант " + m[1] + " · Задание " + m[2] };
     }
     var taskData = function (base, list) {
-      var need = {}; list.forEach(function (t) { if (!egkrTask(t, base)) need[t.no] = 1; });
+      var need = {}; list.forEach(function (t) { if (!archiveTask(t, base)) need[t.no] = 1; });
       return Promise.all(Object.keys(need).map(function (no) {
         return fetch(base + "data/" + no + ".json").then(function (r) { return r.json(); }).catch(function () { return []; })
           .then(function (l) { var m = {}; l.forEach(function (t) { m[t.id] = t; }); return [no, m]; });
@@ -795,11 +797,11 @@
           listUI(box, list.slice(0, 300).map(function (t) {
             var n = byNo[t.no] || { lab: t.no, slug: "zadanie-" + t.no + "/", an: "" };
             var own = t.src && t.src !== "fipi", href = ROOT + (own && n.an ? n.an : n.slug) + "#t" + t.id;
-            var egkr = egkrTask(t, ROOT);
-          if (egkr) href = egkr.href;
+            var egkr = archiveTask(t, ROOT);
+          if (egkr) href = egkr.href; else href = esc(href);
           var snip = egkr ? egkr.label : snippet((data[t.no] || {})[t.id], (own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.id);
             var why = t.tries ? "попыток " + t.tries + ", неверных " + t.wrong + (t.answers.length ? " · ваши ответы: " + esc(t.answers.join(", ")) : "") : "ещё не решали";
-            return { no: String(n.lab), html: '<a class="mist' + (t.open ? "" : " fixed") + '" data-id="' + esc(t.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
+            return { no: String(n.lab), html: '<a class="mist' + (t.open ? "" : " fixed") + '" data-id="' + esc(t.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(egkr && egkr.number || n.lab) + "</span>" +
               '<span class="mist-t tex">' + snip + "</span>" +
               '<span class="mist-a">' + (t.marked ? '<span class="mk">отмечена вами</span> ' : "") + why + "</span>" +
               '<span class="mist-go">' + (t.open ? "Решить заново →" : "Исправлено ✓") + "</span></a>" };
@@ -897,10 +899,10 @@
         listUI(box, mist.slice(0, 300).map(function (m) {
           var n = byNo[m.no] || { lab: m.no, title: "", slug: "zadanie-" + m.no + "/", an: "" };
           var own = m.src && m.src !== "fipi", href = home + (own && n.an ? n.an : n.slug) + "#t" + m.id;
-          var egkr = egkrTask(m, home);
-          if (egkr) href = egkr.href;
+          var egkr = archiveTask(m, home);
+          if (egkr) href = egkr.href; else href = esc(href);
           var snip = egkr ? egkr.label : snippet((data[m.no] || {})[m.id], (own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + m.id);
-          return { no: String(n.lab), html: '<a class="mist" data-id="' + esc(m.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(n.lab) + "</span>" +
+          return { no: String(n.lab), html: '<a class="mist" data-id="' + esc(m.id) + '" href="' + href + '"><span class="mist-no">№ ' + esc(egkr && egkr.number || n.lab) + "</span>" +
             '<span class="mist-t tex">' + snip + "</span>" +
             '<span class="mist-a">ваш ответ: ' + esc(m.answer || "—") + "</span><span class=\"mist-go\">Решить заново →</span></a>" };
         }));

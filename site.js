@@ -398,7 +398,13 @@
         box.innerHTML = '<div class="sol-head">Решение</div>' + html;
         box.setAttribute("data-ok", "1");
         box.classList.add("sol-in");
-        if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).then(function () { fitMath(box); }).catch(function () {});
+        var page = task.closest("[data-set]");
+        if (page && page.mathReady) {
+          page.mathReady = page.mathReady.then(function () {
+            if (tk !== solToken() || !window.MathJax || !MathJax.typesetPromise) return;
+            return MathJax.typesetPromise([box]).then(function () { fitMath(box); });
+          }).catch(function () {});
+        } else if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).then(function () { fitMath(box); }).catch(function () {});
       })
       .catch(function (e) {
         box.innerHTML = e === "login" ? lockCard(task, "login")
@@ -707,9 +713,10 @@
     var no = +task.getAttribute("data-no"), list = CRIT[no] || [], box = task.querySelector(".crit"), a2 = decode(task.getAttribute("data-a2") || "");
     var name = "c" + task.id + Math.random().toString(36).slice(2, 6), cur = task.getAttribute("data-score");
     var rows = list.concat([[0, "Решение не подходит ни под один из критериев выше."]]);
-    box.innerHTML = '<div class="crit-head">Оценка по критериям ФИПИ</div>' +
+    var training = task.dataset.src === "larin";
+    box.innerHTML = '<div class="crit-head">' + (training ? "Самопроверка" : "Оценка по критериям ФИПИ") + '</div>' +
       '<div class="crit-ans">' + (a2 ? "<span>Ответ</span><div>" + a2 + "</div>" : "<span>Ответ</span><div class=\"wait\">к этой задаче ответ появится позже — сверьтесь с решением</div>") + "</div>" +
-      '<p class="crit-tip">Сравните своё решение с ответом и выберите, сколько баллов поставил бы эксперт.</p>' +
+      '<p class="crit-tip">' + (training ? "Сравните свой ход решения с разбором и выберите подходящую оценку." : "Сравните своё решение с ответом и выберите, сколько баллов поставил бы эксперт.") + '</p>' +
       '<div class="crit-list" role="radiogroup" aria-label="Баллы за задание">' + rows.map(function (r) {
         return '<label class="crit-row"><input type="radio" name="' + name + '" value="' + r[0] + '"' + (cur === String(r[0]) ? " checked" : "") + '>' +
           '<b>' + balls(r[0]) + "</b><span>" + r[1] + "</span></label>";
@@ -1676,7 +1683,7 @@
   if (!items.some(function (it) { return it.id === "egkr-15-12-2026"; })) {
     items.unshift({
       id: "egkr-15-12-2026", d: "2026-12-15", t: "ЕГКР 15 декабря · варианты 951–957",
-      p: ["Проверяйте ответы первой части и скачивайте условия в PDF. Решения к ЕГКР скоро появятся."],
+      p: ["Проверяйте ответы первой части и скачивайте условия в PDF. Пошаговые решения Матбанка доступны бесплатно после входа."],
       url: "/novosti/#egkr-15-12-2026", btn: "К новости и вариантам"
     });
   }
