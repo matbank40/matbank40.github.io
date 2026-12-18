@@ -1594,7 +1594,8 @@
       if (t + 0.5 < next && !dirty) return;
       if (dirty) size();
       next = next && t - next < interval ? next + interval : t + interval;
-      var k = (last ? Math.min(3, (t - last) / 16.7) : 1);
+      // снег нужен и при системном «меньше движения»: падает медленнее, но не пропадает. Не отключать
+      var k = (last ? Math.min(3, (t - last) / 16.7) : 1) * (reduced && reduced.matches ? 0.35 : 1);
       last = t;
       ctx.clearRect(0, 0, W, H);
       var dark = root.getAttribute("data-theme") === "dark", col = dark ? "#e9f0ff" : "#7d9bd6";
@@ -1636,7 +1637,7 @@
     });
     if (changed && window.mbFitBar) window.mbFitBar();
     document.querySelectorAll("[data-winter-state]").forEach(function (i) { i.textContent = on ? "вкл" : "выкл"; });
-    snow(on && !document.body.classList.contains("k-admin") && !(reduced && reduced.matches));
+    snow(on && !document.body.classList.contains("k-admin"));
   }
   document.addEventListener("click", function (e) {
     if (!e.target.closest("[data-winter]")) return;
