@@ -97,22 +97,11 @@
   (function () {
     var bar = document.querySelector(".bar");
     if (!bar) return;
-    var brand = bar.querySelector(".brand"), nav = bar.querySelector("nav");
     var search = document.querySelector(".hero-s input[type=search], #sQ");
     var longHint = search && search.placeholder;
-    var LEVELS = ["f-soc", "f-np", "f-sr", "f-ex", "f-nv", "f-lt", "f-xs", "f-sm", "f-th"];
-    // переполнение меряем по факту: правый край бренда не должен заходить на первый видимый элемент меню
-    var over = function () {
-      var right = 0, left = Infinity;
-      [].forEach.call(brand.children, function (c) { var r = c.getBoundingClientRect(); if (r.width) right = Math.max(right, r.right); });
-      [].forEach.call(nav.children, function (c) { var r = c.getBoundingClientRect(); if (r.width) left = Math.min(left, r.left); });
-      var br = bar.getBoundingClientRect();
-      return right + 12 > left || nav.scrollWidth > nav.clientWidth + 1 || nav.getBoundingClientRect().right > br.right - 6;
-    };
     var fit = function () {
       if (search) search.placeholder = innerWidth <= 560 ? "Поиск задач" : longHint;
-      bar.classList.remove.apply(bar.classList, LEVELS);
-      for (var i = 0; i < LEVELS.length && over(); i++) bar.classList.add(LEVELS[i]);
+      if (window.mbFitBar) window.mbFitBar();
     };
     var t = null, later = function () { clearTimeout(t); t = setTimeout(fit, 60); };
     fit();
@@ -1549,37 +1538,12 @@
 
 /* ---------- зимнее оформление: новогодняя шапка с гирляндой, логотип и снежинки; выключается в меню ---------- */
 (function () {
-  var now = new Date(), m = now.getMonth() + 1, d = now.getDate();
-  var season = m === 12 || (m === 1 && d <= 20);
-  if (!season) return;
-  var root = document.documentElement, ROOT = document.body.getAttribute("data-root") || "";
-  var get = function () { try { return localStorage.getItem("winter"); } catch (e) { return null; } };
+  var root = document.documentElement;
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)");
-  var stopSnow = null, sprites = {};
-  document.querySelectorAll("[data-winter]").forEach(function (b) { b.hidden = false; });
-  function logos(on) {
-    document.querySelectorAll(".logo img").forEach(function (i) {
-      if (!i.getAttribute("data-src0")) i.setAttribute("data-src0", i.getAttribute("src"));
-      i.src = on ? ROOT + "brand/logo-winter-128.png" : i.getAttribute("data-src0");
-    });
-  }
-  // гирлянда под шапкой: провод волной и лампочки
-  function garland(on) {
-    var bar = document.querySelector("header.bar"); if (!bar) return;
-    var g = bar.querySelector(".garland");
-    if (!on) { if (g) g.remove(); return; }
-    if (g) return;
-    g = document.createElement("div"); g.className = "garland"; g.setAttribute("aria-hidden", "true");
-    var W = 1200, n = 30, step = W / n, path = "M0 4", bulbs = "";
-    var cols = ["#e3000f", "#f5b300", "#1f9d55", "#2b6fff"];
-    for (var i = 0; i < n; i++) {
-      var x0 = i * step, xm = x0 + step / 2, x1 = x0 + step;
-      path += " Q" + xm.toFixed(1) + " 13 " + x1.toFixed(1) + " 4";
-      bulbs += '<g class="gb gb' + (i % 4) + '" style="animation-delay:' + ((i * 0.37) % 2.4).toFixed(2) + 's"><rect x="' + (xm - 1.6).toFixed(1) +
-        '" y="7.5" width="3.2" height="3" rx=".6" fill="#8a8f99"/><ellipse cx="' + xm.toFixed(1) + '" cy="14.2" rx="3.4" ry="4.6" fill="' + cols[i % 4] + '"/></g>';
-    }
-    g.innerHTML = '<svg viewBox="0 0 ' + W + ' 20" preserveAspectRatio="none"><path d="' + path + '" fill="none" stroke="#5b616c" stroke-width="1.2"/>' + bulbs + "</svg>";
-    bar.appendChild(g);
+  var stopSnow = null, sprites = {}, override;
+  function enabled() {
+    if (override !== undefined) return override;
+    try { return localStorage.getItem("winter") !== "0"; } catch (e) { return true; }
   }
   // снежинка: шесть лучей с веточками, рисуется один раз в нужном размере и цвете
   function sprite(r, col) {
@@ -1630,8 +1594,7 @@
       if (t + 0.5 < next && !dirty) return;
       if (dirty) size();
       next = next && t - next < interval ? next + interval : t + interval;
-      // при системном уменьшении движения снег падает медленнее, но не пропадает
-      var k = (last ? Math.min(3, (t - last) / 16.7) : 1) * (reduced && reduced.matches ? 0.35 : 1);
+      var k = (last ? Math.min(3, (t - last) / 16.7) : 1);
       last = t;
       ctx.clearRect(0, 0, W, H);
       var dark = root.getAttribute("data-theme") === "dark", col = dark ? "#e9f0ff" : "#7d9bd6";
@@ -1660,17 +1623,30 @@
     visibility();
   }
   function apply() {
-    var on = get() !== "0";
+    var date = new Date(), m = date.getMonth();
+    var season = m === 11 || (m === 0 && date.getDate() <= 20);
+    var on = season && enabled();
+    root.classList.toggle("winter-season", season);
     root.classList.toggle("winter", on);
-    logos(on); garland(on); snow(on && !document.body.classList.contains("k-admin"));
+    var changed = false;
+    document.querySelectorAll("[data-winter]").forEach(function (b) {
+      if (b.hidden === season) { b.hidden = !season; if (b.classList.contains("wnt")) changed = true; }
+      b.setAttribute("aria-pressed", String(on));
+      if (b.classList.contains("wnt")) b.title = on ? "Выключить зимнее оформление" : "Включить зимнее оформление";
+    });
+    if (changed && window.mbFitBar) window.mbFitBar();
     document.querySelectorAll("[data-winter-state]").forEach(function (i) { i.textContent = on ? "вкл" : "выкл"; });
-    document.querySelectorAll(".wnt").forEach(function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.title = on ? "Выключить зимнее оформление" : "Включить зимнее оформление"; });
+    snow(on && !document.body.classList.contains("k-admin") && !(reduced && reduced.matches));
   }
   document.addEventListener("click", function (e) {
     if (!e.target.closest("[data-winter]")) return;
-    try { localStorage.setItem("winter", get() === "0" ? "1" : "0"); } catch (er) {}
+    override = !enabled();
+    try { localStorage.setItem("winter", override ? "1" : "0"); override = undefined; } catch (er) {}
     apply();
   });
+  window.addEventListener("storage", function(e) { if (e.key === "winter" || e.key === null) { override = undefined; apply(); } });
+  window.addEventListener("pageshow", function(e) { if (e.persisted) apply(); });
+  if (reduced && reduced.addEventListener) reduced.addEventListener("change", apply);
   apply();
 })();
 
