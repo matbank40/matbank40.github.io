@@ -1662,7 +1662,7 @@
   function apply() {
     var on = get() !== "0";
     root.classList.toggle("winter", on);
-    logos(on); garland(on); snow(on);
+    logos(on); garland(on); snow(on && !document.body.classList.contains("k-admin"));
     document.querySelectorAll("[data-winter-state]").forEach(function (i) { i.textContent = on ? "вкл" : "выкл"; });
     document.querySelectorAll(".wnt").forEach(function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.title = on ? "Выключить зимнее оформление" : "Включить зимнее оформление"; });
   }
