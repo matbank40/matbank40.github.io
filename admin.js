@@ -5,19 +5,24 @@
   var B = document.body, API = B.getAttribute("data-api"), ROOT = B.getAttribute("data-root") || "";
   var root = document.getElementById("adm"), sub = document.getElementById("admSub");
   if (!API || !root) return;
-
   /* ---------- общее ---------- */
   var token = function () { try { return localStorage.getItem("mb-token"); } catch (e) { return null; } };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var api = function (path, opt) {
     opt = opt || {};
-    var h = { "Content-Type": "application/json" }, t = token();
+    var h = opt.body ? { "Content-Type":"application/json" } : {}, t = token();
+    pending++; status();
     if (t) h.Authorization = "Bearer " + t;
     var ctl = window.AbortController && !opt.method ? new AbortController() : null, lim = ctl && setTimeout(function () { ctl.abort(); }, 20000);
-    return fetch(API + path, { method: opt.method || "GET", headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, signal: ctl ? ctl.signal : undefined })
+    return fetch(API + path, { cache:"no-store", method: opt.method || "GET", headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, signal: ctl ? ctl.signal : undefined })
       .catch(function () { throw new Error("Сервер не ответил. Проверьте связь и повторите."); })
-      .finally(function () { clearTimeout(lim); })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Сервер недоступен"); e.status = r.status; throw e; } return j; }); });
+      .finally(function () { clearTimeout(lim); pending--; status(); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Сервер недоступен"); e.status = r.status;
+          if (r.status === 401 || r.status === 403) {
+            root.hidden = true; reload.hidden = true;
+            if (drawer) closeDr();
+            sub.innerHTML = r.status === 401 ? 'Сессия истекла. <a href="' + ROOT + 'vhod/?next=/admin/">Войти снова</a>' : 'Нет доступа к админ-панели.';
+          } throw e; } return j; }); });
   };
   var num = function (x) { return Math.round(x || 0).toLocaleString("ru-RU"); };
   var pct = function (a, b) { return b ? Math.round(100 * a / b) : 0; };
@@ -26,8 +31,11 @@
   var WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], WDL = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"];
   var PRV = { yandex: "Яндекс", vk: "VK", email: "Почта", dev: "Тест" };
   var dShort = function (d) { var p = d.split("-"); return +p[2] + " " + MON[+p[1] - 1]; };
-  var dt = function (t) { return t ? new Date(t * 1000).toLocaleString("ru-RU", { day: "numeric", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"; };
-  var dDay = function (t) { return t ? new Date(t * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" }) : "—"; };
+  var zone = "Europe/Moscow";
+  var fullFmt = new Intl.DateTimeFormat("ru-RU",{timeZone:zone,day:"numeric",month:"short",year:"2-digit",hour:"2-digit",minute:"2-digit"});
+  var dayFmt = new Intl.DateTimeFormat("ru-RU",{timeZone:zone,day:"numeric",month:"short",year:"numeric"});
+  var dt = function(t){return t ? fullFmt.format(t*1000) : "—";};
+  var dDay = function(t){return t ? dayFmt.format(t*1000) : "—";};
   var ago = function (t) {
     if (!t) return "никогда";
     var s = NOW() - t;
@@ -43,21 +51,38 @@
     if (u.plus_until > NOW()) { var d = Math.ceil((u.plus_until - NOW()) / 86400); return { on: true, txt: "до " + dDay(u.plus_until), left: d + " " + word(d, "день", "дня", "дней"), cls: "on" }; }
     return { on: false, txt: "Нет", cls: "off" };
   };
-  var ymd = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
-  var fillDays = function (rows, n) {   // непрерывный ряд дней (дни без данных — нули)
+  var ymd = function (d) { return new Date(d.getTime()+10800000).toISOString().slice(0,10); };
+  var fillDays = function (rows, n, now) {   // непрерывный ряд дней (дни без данных — нули)
     var m = {}; rows.forEach(function (r) { m[r.d] = r; });
-    var out = [], t = new Date();
+    var out = [], t = new Date((now || NOW()) * 1000);
     for (var i = n - 1; i >= 0; i--) { var d = ymd(new Date(t.getTime() - i * 864e5)); out.push(m[d] || { d: d, n: 0, good: 0, users: 0, reg: 0 }); }
     return out;
   };
-
   /* ---------- графики (SVG) ---------- */
   var tip = document.createElement("div"); tip.className = "adm-tip"; tip.hidden = true; document.body.appendChild(tip);
-  var tipAt = function (e, html) { tip.innerHTML = html; tip.hidden = false; var w = tip.offsetWidth, x = e.clientX + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; };
-  document.addEventListener("mousemove", function (e) {
+  var tipTarget = null, frame = 0, posX, posY, tipW, tipH;
+  function hideTip(){ tip.hidden = true; tipTarget = null; }
+  function tipAt(e) {
     var el = e.target.closest && e.target.closest("[data-tip]");
-    if (el) tipAt(e, el.getAttribute("data-tip")); else tip.hidden = true;
-  });
+    if (!el) { if (tipTarget) hideTip(); return; }
+    if (el !== tipTarget) {
+      tipTarget = el;
+      tip.textContent = el.getAttribute("data-tip").replace(/<br>/g,"\n").replace(/<\/?b>/g,"");
+      tip.hidden = false; tipW = tip.offsetWidth; tipH = tip.offsetHeight;
+    }
+    posX = e.clientX; posY = e.clientY;
+    if (!frame) frame = requestAnimationFrame(function(){
+      frame = 0; if (!tipTarget) return;
+      var x = posX + tipW + 22 > innerWidth ? posX - tipW - 14 : posX + 14;
+      var y = posY + tipH + 22 > innerHeight ? posY - tipH - 14 : posY + 14;
+      tip.style.transform = "translate3d("+Math.max(6,x)+"px,"+Math.max(6,y)+"px,0)";
+    });
+  }
+  document.addEventListener("pointermove",tipAt,{passive:true});
+  document.addEventListener("pointerdown",tipAt,{passive:true});
+  document.addEventListener("mouseleave",hideTip);
+  window.addEventListener("scroll",hideTip,{passive:true});
+  window.addEventListener("blur",hideTip);
   var nice = function (v) {   // верх шкалы: 4 деления по «круглому» шагу
     var st = Math.max(1, v / 4), p = Math.pow(10, Math.floor(Math.log10(st))), k = st / p;
     return 4 * (k <= 1 ? 1 : k <= 2 ? 2 : k <= 2.5 ? 2.5 : k <= 5 ? 5 : 10) * p;
@@ -65,7 +90,7 @@
   var showLab = function (i, n, step) { return i === n - 1 || (i % step === 0 && n - 1 - i >= step * 0.6); };
   /* столбики + линия: bars — значения столбиков, line — значения линии (своя шкала справа не нужна: подписи в подсказке) */
   var chart = function (o) {
-    var W = o.w || 760, H = o.h || 230, L = 40, R = o.line ? 36 : 12, T = 14, Bm = 28, n = o.labels.length;
+    var W = o.w || 760, H = o.h || 230, L = 40, R = o.line ? 40 : 17, T = 14, Bm = 28, n = o.labels.length;
     var maxB = nice(Math.max.apply(null, o.bars.concat([1]))), maxL = o.line ? nice(Math.max.apply(null, o.line.concat([1]))) : 1;
     var cw = (W - L - R) / n, bw = Math.max(2, Math.min(26, cw * 0.62));
     var X = function (i) { return L + cw * i + cw / 2; }, Y = function (v) { return T + (H - T - Bm) * (1 - v / maxB); }, YL = function (v) { return T + (H - T - Bm) * (1 - v / maxL); };
@@ -75,11 +100,11 @@
       s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="gl"/><text x="' + (L - 8) + '" y="' + (y + 4).toFixed(1) + '" class="ax" text-anchor="end">' + num(v) + "</text>";
       if (o.line) s += '<text x="' + (W - R + 8) + '" y="' + (y + 4).toFixed(1) + '" class="ax axl">' + num(maxL * g / 4) + "</text>";
     }
-    var step = Math.ceil(n / 8);
+    var step = Math.ceil(n / (W < 500 ? 4 : 8));
     o.bars.forEach(function (v, i) {
       var x = X(i) - bw / 2, y = Y(v), hh = Math.max(v ? 2 : 0, H - Bm - y);
       s += '<rect x="' + x.toFixed(1) + '" y="' + (H - Bm - hh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="' + Math.min(4, bw / 3).toFixed(1) + '" class="' + (o.barCls ? o.barCls(i) : "b") + '"/>';
-      if (showLab(i, n, step)) s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 9) + '" class="ax" text-anchor="' + (i === n - 1 && n > 12 ? "end" : "middle") + '">' + esc(o.labels[i]) + "</text>";
+      if (showLab(i, n, step) && (i === n-1 || X(n-1) - X(i) > (n > 12 ? 66 : 45))) s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 9) + '" class="ax" text-anchor="' + (i === n - 1 && n > 12 ? "end" : "middle") + '">' + esc(o.labels[i]) + "</text>";
     });
     if (o.line) {
       var pts = o.line.map(function (v, i) { return X(i).toFixed(1) + "," + YL(v).toFixed(1); });
@@ -109,20 +134,21 @@
     return '<svg class="adm-spark" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none"><polyline points="' + pts.join(" ") + '"/></svg>';
   };
   var meter = function (a) { return '<span class="adm-meter ' + accCls(a) + '"><s style="width:' + a + '%"></s></span>'; };
-
   /* ---------- CSV ---------- */
   var csv = function (name, cols, rows, times, heads) {
     var tm = {}; (times || []).forEach(function (k) { tm[cols.indexOf(k)] = 1; });
     var cell = function (v, i) {
       if (v == null) v = "";
-      if (tm[i] && v) v = v >= FOREVER ? "навсегда" : new Date(v * 1000).toLocaleString("ru-RU");
+      if (tm[i] && v) v = v >= FOREVER ? "навсегда" : new Date(v * 1000).toLocaleString("ru-RU",{timeZone:zone});
+      var textCell = typeof v === "string";
       v = String(v);
+      if (textCell && /^[\s]*[=+@-]/.test(v)) v = "'" + v;
       return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     };
     var text = "﻿" + (heads || cols).join(";") + "\n" + rows.map(function (r) { return r.map(cell).join(";"); }).join("\n");
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-    a.download = "matbank-" + name + "-" + ymd(new Date()) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+    a.download = "matbank-" + name + "-" + ymd(new Date()) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
   };
   var HEADS = {
     users: ["ID", "Имя", "Вход", "Почта", "Создан", "Был на сайте", "Ответов", "Верных", "Последний ответ", "Plus до", "Plus: откуда", "Пригласил (ID)", "Привёл друзей", "Засчитано"],
@@ -138,67 +164,179 @@
       .catch(function (e) { alert(e.message); })
       .then(function () { if (btn) { btn.disabled = false; btn.textContent = "Скачать CSV"; } });
   };
-
   /* ---------- каркас: вкладки ---------- */
   var TABS = [["over", "Обзор"], ["users", "Пользователи"], ["tasks", "Задания"], ["refs", "Приглашения"], ["plus", "Plus и оплаты"], ["export", "Выгрузка"]];
   var state = { tab: "over", period: 30 };
   try { state.tab = sessionStorage.getItem("adm-tab") || "over"; state.period = +sessionStorage.getItem("adm-period") || 30; } catch (e) {}
   if (location.hash.length > 1 && TABS.some(function (t) { return t[0] === location.hash.slice(1); })) state.tab = location.hash.slice(1);
-  root.innerHTML = '<nav class="adm-tabs" id="admTabs">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</nav>" +
+  var symbols = {
+    over:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    users:"M3 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 3.5a4 4 0 0 1 0 7.2 M18 14a5 5 0 0 1 3.5 4.8V21",
+    tasks:"M9 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-4 M9 3h6v4H9z M8 14l3 3 5-6",
+    refs:"M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7L11.3 5M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 1 0 7 7l1.7-1.8",
+    plus:"M3 6h18v13H3zM3 10h18M7 15h3",
+    export:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+    reload:"M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4",
+    arrow:"M5 12h14m-6-6 6 6-6 6",
+    star:"M12 2l3.2 6.5 7.1 1-5.2 5 1.3 7-6.4-3.3-6.4 3.3 1.3-7-5.2-5 7.1-1z",
+    clock:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2",
+    pulse:"M2 12h5l3-9 4 18 3-9h5",
+    wallet:"M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8M20 12h-4a2 2 0 0 0 0 4h4"
+  };
+  function icon(k) {
+    return '<svg class="am-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + symbols[k === "save" ? "export" : k] + '"/></svg>';
+  }
+  var reload = document.getElementById("admRefresh"), pending = 0, updated = {};
+  var clockFmt = new Intl.DateTimeFormat("ru-RU", {timeZone:"Europe/Moscow", hour:"2-digit", minute:"2-digit"});
+  function status() {
+    var when = updated[state.tab];
+    if (state.tab === "export") sub.textContent = "Выгрузка данных в CSV";
+    else if (when) sub.textContent = "Обновлено в " + clockFmt.format(when * 1000) + " МСК";
+    else sub.textContent = "Загружаю…";
+    reload.disabled = pending > 0;
+    reload.hidden = state.tab === "export";
+    reload.classList.toggle("is-loading", pending > 0);
+  }
+  function markUpdated(tab, now) {
+    updated[tab] = now || NOW();
+    status();
+  }
+  function jump(key) {
+    if (key === "pay" || key === "tasks") { show(key === "pay" ? "plus" : "tasks"); return; }
+    var hours = key === "new" ? "24" : /^(1|2|168)$/.test(key) ? key : "all";
+    Object.assign(U, { q:"", plus:key === "active" ? "on" : "all", prov:"all", act:key === "seen" ? "day" : "all",
+      joined:hours, sort:hours === "all" ? "seen_at" : "created_at", dir:-1, page:0 });
+    if (loaded.users && usersReq && updated.users) drawUsers(true);
+    else loaded.users = 0;
+    show("users");
+  }
+  function invalidate() {
+    statsRun++; statsReq = null; usersReq = null; U.all = [];
+    updated = {}; loaded = {};
+    // Re-fetch just the current tab. User filters and the selected period stay in place.
+    show(state.tab);
+  }
+  reload.innerHTML = icon("reload") + "<span>Обновить</span>";
+  reload.onclick = invalidate;
+  if (!TABS.some(function (t) { return t[0] === state.tab; })) state.tab = "over";
+  if ([7,30,90,365].indexOf(state.period) < 0) state.period = 30;
+  root.innerHTML = '<nav class="adm-tabs" id="admTabs">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '">' + icon(t[0]) + "<span>" + t[1] + "</span>" + "</button>"; }).join("") + "</nav>" +
     TABS.map(function (t) { return '<div class="adm-pane" data-pane="' + t[0] + '" hidden></div>'; }).join("");
   var pane = function (k) { return root.querySelector('[data-pane="' + k + '"]'); };
   var loaded = {};
   var show = function (k) {
-    state.tab = k;
+    state.tab = k; hideTip(); status();
     try { sessionStorage.setItem("adm-tab", k); } catch (e) {}
     history.replaceState(null, "", "#" + k);
-    root.querySelectorAll("#admTabs button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === k); });
+    root.querySelectorAll("#admTabs button").forEach(function (b) { b.setAttribute("aria-pressed",b.dataset.tab === k); b.classList.toggle("on", b.getAttribute("data-tab") === k); });
     root.querySelectorAll(".adm-pane").forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== k; });
+    var active = root.querySelector("#admTabs .on");
+    if (active && active.parentElement.scrollWidth > active.parentElement.clientWidth) active.parentElement.scrollLeft = active.offsetLeft - 16;
     if (!loaded[k]) { loaded[k] = 1; LOAD[k](); }
   };
   root.querySelector("#admTabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) show(b.getAttribute("data-tab")); });
   var wait = function (k) { pane(k).innerHTML = '<section class="card adm-card"><p class="wait">Загружаю…</p></section>'; };
-  var fail = function (k, e) { pane(k).innerHTML = '<section class="card adm-card"><p class="bad">' + esc(e.message) + '</p><button type="button" class="btn ghost sm" data-retry>Повторить</button></section>';
+  var fail = function (k, e) { if (root.hidden) return; if (state.tab === k) sub.textContent = "Не удалось обновить данные"; pane(k).innerHTML = '<section class="card adm-card"><p class="bad">' + esc(e.message) + '</p><button type="button" class="btn ghost sm" data-retry>Повторить</button></section>';
     pane(k).querySelector("[data-retry]").onclick = function () { LOAD[k](); };
   };
   var card = function (title, body, extra, cls) {
     return '<section class="card adm-card' + (cls ? " " + cls : "") + '"><div class="adm-ch-h"><h2>' + title + "</h2>" + (extra || "") + "</div>" + body + "</section>";
   };
-
   /* ---------- Обзор ---------- */
   var LOAD = {};
+  // Запрос общий для обзора и заданий. Ответ живёт только в этой вкладке.
+  var statsReq = null, statsPeriod = 0, statsRun = 0, activityView = "n";
+  function stats() {
+    var p = state.period;
+    if (!statsReq || statsPeriod !== p) {
+      statsPeriod = p;
+      var req = api("/api/admin/stats?days=" + p).catch(function (e) {
+        if (statsReq === req) statsReq = null;
+        throw e;
+      });
+      statsReq = req;
+    }
+    return statsReq;
+  }
+  function chartData(days, cum, view) {
+    // Use daily unique counts as-is. Never add unique users across dates.
+    var mobile = matchMedia("(max-width: 640px)").matches;
+    var step = days.length > 100 ? 14 : days.length > 45 ? (mobile ? 5 : 3) : 1;
+    var rows = [], label = view === "n" ? "Ответы" : view === "reg" ? "Регистрации" : "Всего аккаунтов";
+    for (var i = 0; i < days.length; i += step) {
+      var slice = days.slice(i, i + step), end = slice[slice.length - 1];
+      var d = { n: 0, good: 0, reg: 0, total: cum[i + slice.length - 1], users: end.users };
+      slice.forEach(function (r) { d.n += r.n; d.good += r.good; d.reg += r.reg || 0; });
+      d.date = dShort(end.d);
+      d.range = slice.length === 1 ? d.date : dShort(slice[0].d) + " – " + d.date;
+      rows.push(d);
+    }
+    var lines = step === 1 && view === "n";
+    var columns = view === "total" ? "reg" : view;
+    var data = chart({ w: mobile ? 368 : 680, h: mobile ? 205 : 236, title: label,
+      labels: rows.map(function (d) { return d.date; }),
+      bars: rows.map(function (d) { return d[columns]; }),
+      line: lines || view === "total" ? rows.map(function (d) { return lines ? d.users : d.total; }) : null,
+      tip: function (i) {
+        var d = rows[i];
+        return "<b>" + d.range + "</b><br>Ответов " + num(d.n) + (d.n ? " · верно " + pct(d.good, d.n) + "%" : "") +
+          (step === 1 ? "<br>Решали " + num(d.users) : "") + "<br>Регистраций " + num(d.reg) + "<br>Аккаунтов к концу дня " + num(d.total);
+      } });
+    return '<div class="adm-legend"><span><i class="lg-b"></i>' + (view === "n" ? "Ответы" : "Регистрации") + '</span>' +
+      (lines || view === "total" ? '<span><i class="lg-l"></i>' + (lines ? "Решали за день" : "Всего аккаунтов") + '</span>' : "") +
+      (step > 1 ? '<small>по ' + step + ' дн. · даты конца интервала</small>' : "") + '</div>' + data;
+  }
+  function metric(to, symbol, label, value, note, extra) {
+    return '<button type="button" class="card am-m am-' + symbol + '" data-jump="' + to + '">' +
+      '<span class="am-label"><i>' + icon(symbol) + '</i>' + label + icon("arrow") + '</span>' +
+      '<b>' + value + '</b><small>' + note + '</small>' + (extra || "") + '</button>';
+  }
+  function overviewTop(s, days, cum) {
+    var u = s.users, a = s.attempts, pay = s.pay;
+    var change = a.prev_day ? Math.round((a.day - a.prev_day) * 100 / a.prev_day) : null;
+    var pills = '<div class="adm-seg" id="admPeriod">' + [7, 30, 90, 365].map(function (p) {
+      return '<button type="button" data-p="' + p + '" aria-pressed="' + (p === s.period) + '"' +
+        (p === s.period ? ' class="on"' : '') + '>' + (p === 365 ? "Год" : p + " дн.") + '</button>';
+    }).join("") + '</div>';
+    var accuracy = a.total ? pct(a.good, a.total) : null;
+    var kpi = '<section class="am-metrics">' +
+      metric("all","users","Аккаунты",num(u.total),"+" + num(u.new_week) + " за неделю",spark(cum)) +
+      metric("seen","pulse","Заходили за 24 ч",num(u.day),num(u.week) + " за неделю · " + num(u.month) + " за 30 дн.") +
+      metric("active","star","Matbank Plus",num(u.plus),num(u.plus_forever) + " навсегда") +
+      metric("pay","wallet","Вся выручка",num(pay.sum) + " ₽",num(pay.count) + " " + word(pay.count, "оплата", "оплаты", "оплат") + (pay.pending ? " · ожидают " + pay.pending : "")) + "</section>";
+    var plots = card("Активность", '<div class="am-chartbar">' +
+      seg("view", activityView, [["n","Ответы"],["reg","Регистрации"],["total","Рост базы"]]) +
+      '<button class="am-csv" type="button" id="amCsv" title="Выгрузить по дням" aria-label="Скачать по дням в CSV">' + icon("save") + 'CSV</button></div>' +
+      '<div id="amGraph">' + chartData(days, cum, activityView) + '</div>', pills, "am-plots");
+    var delta = change === null ? "" : '<em class="am-delta' + (change < 0 ? ' down' : '') + '">' + (change > 0 ? "+" : "") + change + '%</em>';
+    var side = card("За 24 часа",'<div class="am-count"><b>' + num(a.day) + '</b> ' + word(a.day, "ответ", "ответа", "ответов") + delta + '</div>' +
+      '<div class="am-was">За предыдущие сутки — ' + num(a.prev_day) + '</div>' +
+      '<div class="am-new"><span>Новые аккаунты</span><strong>+' + num(u.new_day) + '</strong></div>' +
+      '<button type="button" class="am-jump" data-jump="new">Кто зарегистрировался' + icon("arrow") + '</button>' +
+      '<div class="am-quick"><span>За&nbsp;последние</span><button type="button" data-jump="1">1 ч</button><button type="button" data-jump="2">2 ч</button><button type="button" data-jump="168">7 дн.</button></div>',
+      icon("clock"),"am-day");
+    var result = card("Точность ответов",'<div class="am-score"><b style="--pct:' + (accuracy || 0) + '%"><span>' + (accuracy === null ? "—" : accuracy + "%") + '</span></b>' +
+      '<div><strong>' + num(a.good) + '</strong> верных из ' + num(a.total) + '<br><span>За всё время</span></div></div>' +
+      '<button type="button" class="am-jump secondary" data-jump="tasks">Трудные задания' + icon("arrow") + '</button>',"","am-accuracy");
+    return kpi + '<div class="am-main">' + plots + side + '</div><div class="adm-two am-detail">' + result;
+  }
   LOAD.over = function () {
+    var run = ++statsRun;
     wait("over");
-    api("/api/admin/stats?days=" + state.period).then(function (s) {
-      sub.innerHTML = "Обновлено " + new Date(s.now * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + " · время московское";
-      var u = s.users, a = s.attempts, days = fillDays(s.days, s.period);
-      var cum = [], acc0 = s.base; days.forEach(function (d) { acc0 += d.reg || 0; cum.push(acc0); });
-      var dlt = a.prev_day ? Math.round(100 * (a.day - a.prev_day) / a.prev_day) : null;
-      var kpi = [
-        { v: num(u.total), l: "аккаунтов", s: "+" + num(u.new_week) + " за неделю", sp: cum },
-        { v: num(u.day), l: "заходили сегодня", s: num(u.week) + " за неделю · " + num(u.month) + " за месяц", sp: days.map(function (d) { return d.users; }) },
-        { v: num(a.day), l: "ответов за сутки", s: dlt == null ? "вчера ответов не было" : (dlt >= 0 ? "▲ " : "▼ ") + Math.abs(dlt) + "% к вчера", up: dlt == null ? null : dlt >= 0, sp: days.map(function (d) { return d.n; }) },
-        { v: pct(a.good, a.total) + "%", l: "верных ответов", s: num(a.total) + " ответов всего", sp: days.map(function (d) { return d.n ? pct(d.good, d.n) : 0; }) },
-        { v: num(u.plus), l: "с Plus сейчас", s: num(u.plus_forever) + " навсегда", plus: true },
-        { v: num(s.pay.sum) + " ₽", l: "выручка", s: num(s.pay.count) + " " + word(s.pay.count, "оплата", "оплаты", "оплат") + (s.pay.pending ? " · ждут " + s.pay.pending : "") }
-      ];
-      var periodSw = '<div class="adm-seg" id="admPeriod">' + [7, 30, 90, 365].map(function (p) { return '<button type="button" data-p="' + p + '"' + (p === s.period ? ' class="on"' : "") + ">" + (p === 365 ? "год" : p + " дн.") + "</button>"; }).join("") + "</div>";
-      var html = '<div class="adm-bar"><span>Период для графиков</span>' + periodSw + "</div>";
-      html += '<section class="adm-kpi">' + kpi.map(function (k) {
-        return '<div class="card adm-k' + (k.plus ? " plus" : "") + '"><b>' + k.v + "</b><span>" + k.l + "</span><small" + (k.up === true ? ' class="up"' : k.up === false ? ' class="down"' : "") + ">" + k.s + "</small>" + spark(k.sp) + "</div>";
-      }).join("") + "</section>";
-      var lab = days.map(function (d) { return dShort(d.d); });
-      html += card("Ответы по дням", '<div class="adm-legend"><span><i class="lg-b"></i>ответов</span><span><i class="lg-l"></i>учеников</span></div>' +
-        chart({ labels: lab, bars: days.map(function (d) { return d.n; }), line: days.map(function (d) { return d.users; }), title: "Ответы по дням",
-          tip: function (i) { var d = days[i]; return "<b>" + dShort(d.d) + "</b><br>ответов: " + num(d.n) + (d.n ? " · верно " + pct(d.good, d.n) + "%" : "") + "<br>учеников: " + d.users + "<br>новых аккаунтов: " + (d.reg || 0); } }));
-      html += '<div class="adm-two">' + card("Рост аккаунтов", area(cum, lab, function (i) { return "<b>" + dShort(days[i].d) + "</b><br>всего: " + num(cum[i]) + "<br>новых за день: " + (days[i].reg || 0); }),
-        '<span class="adm-note">всего ' + num(u.total) + "</span>");
+    stats().then(function (s) {
+      if (run !== statsRun) return;
+      var u = s.users, days = fillDays(s.days, s.period, s.now);
+      // API returns a rolling window, including part of the day before the first calendar day.
+      var acc = u.total;
+      var cum = days.map(function () { return 0; });
+      for (var i = days.length - 1; i >= 0; i--) { cum[i] = acc; acc -= days[i].reg || 0; }
+      var html = overviewTop(s, days, cum);
       var prov = Object.keys(u.by_provider).sort(function (x, y) { return u.by_provider[y] - u.by_provider[x]; });
       html += card("Как входят", '<div class="adm-stack">' + prov.map(function (k, i) { return '<s class="c' + i + '" style="flex:' + u.by_provider[k] + '" data-tip="' + esc(PRV[k] || k) + ": " + u.by_provider[k] + '"></s>'; }).join("") + "</div>" +
         '<ul class="adm-list">' + prov.map(function (k, i) { return '<li><i class="dot c' + i + '"></i>' + esc(PRV[k] || k) + "<b>" + num(u.by_provider[k]) + "</b><em>" + pct(u.by_provider[k], u.total) + "%</em></li>"; }).join("") +
         '<li><i class="dot c9"></i>Пришли по приглашению<b>' + num(u.ref) + "</b><em>" + pct(u.ref, u.total) + "%</em></li></ul>") + "</div>";
       // тепловая карта: день недели × час
-      var mx = 1, tot = 0, best = [0, 0];
+      var mx = 0, tot = 0, best = [0, 0];
       s.heat.forEach(function (r, w) { r.forEach(function (v, h) { tot += v; if (v > mx) { mx = v; best = [w, h]; } }); });
       var hm = '<div class="adm-heat"><span></span>' + Array.apply(null, Array(24)).map(function (_, h) { return "<em>" + (h % 3 ? "" : h) + "</em>"; }).join("") +
         s.heat.map(function (r, w) {
@@ -210,50 +348,66 @@
       var hrs = s.hours, hb = hrs.indexOf(Math.max.apply(null, hrs));
       var peakTxt = tot ? "Больше всего решают в " + ["понедельник", "вторник", "среду", "четверг", "пятницу", "субботу", "воскресенье"][best[0]] + " с " + best[1] + ":00 до " + (best[1] + 1) + ":00. " +
         "По всем дням самый активный час — " + hb + ":00–" + (hb + 1) + ":00 (" + pct(hrs[hb], tot) + "% ответов)." : "Пока нет ответов за этот период.";
-      html += card("Когда решают", '<p class="adm-lead">' + peakTxt + "</p>" + hm +
+      html += card("Когда решают · " + s.period + " дн.", '<p class="adm-lead">' + peakTxt + "</p>" + hm +
         '<div class="adm-heat-l"><span>меньше</span><i style="--k:.15"></i><i style="--k:.4"></i><i style="--k:.7"></i><i style="--k:1"></i><span>больше</span></div>');
-      pane("over").innerHTML = html;
-      pane("over").querySelector("#admPeriod").onclick = function (e) {
-        var b = e.target.closest("[data-p]"); if (!b) return;
-        state.period = +b.getAttribute("data-p"); try { sessionStorage.setItem("adm-period", state.period); } catch (er) {}
-        loaded.tasks = 0; statsCache = null; LOAD.over();
+      var target = pane("over");
+      target.innerHTML = html;
+      markUpdated("over",s.now);
+      target.onclick = function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.jump) { jump(b.dataset.jump); return; }
+        if (b.dataset.p) {
+          if (+b.dataset.p === state.period) return;
+          state.period = +b.dataset.p;
+          try { sessionStorage.setItem("adm-period",state.period); } catch (ignore) {}
+          LOAD.over(); return;
+        }
+        if (b.dataset.v) {
+          if (activityView === b.dataset.v) return;
+          activityView = b.dataset.v;
+          target.querySelectorAll("[data-f=view] button").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+          target.querySelector("#amGraph").innerHTML = chartData(days,cum,activityView);
+        }
+        if (b.id === "amCsv") csv("aktivnost-" + s.period, ["date","answers","good","solvers","new","total"], days.map(function(d,i) {
+          return [d.d,d.n,d.good,d.users,d.reg || 0,cum[i]];
+        }), [], ["Дата (МСК)","Ответов","Верных","Решали","Регистраций","Аккаунтов на конец дня"]);
       };
-      statsCache = s;
-      getUsers().catch(function () {});
-    }).catch(function (e) {
-      if (e.status === 403) { sub.innerHTML = "Этот аккаунт не администратор. Добавьте его ID в <code>ADMIN_IDS</code> в файле <code>.env</code> на сервере и перезапустите сервис."; root.hidden = true; return; }
-      fail("over", e);
-    });
+    }).catch(function (e) { if (run === statsRun) fail("over", e); });
   };
-  var statsCache = null;
-
   /* ---------- Пользователи ---------- */
-  var U = { all: [], q: "", plus: "all", prov: "all", act: "all", sort: "seen_at", dir: -1, page: 0 };
+  var U = { all: [], q: "", joined:"all", plus: "all", prov: "all", act: "all", sort: "seen_at", dir: -1, page: 0 };
   var PER = 50;
-  // список загружаем заранее, сразу после «Обзора»: вкладка открывается без ожидания
-  var usersReq = null;
+  // Загружать список только для «Пользователей» или «Plus». Не сохранять в браузере.
+  var usersReq = null, usersAt = 0, searchTimer = 0;
   var getUsers = function () {
-    if (!usersReq) usersReq = api("/api/admin/users").catch(function (e) { usersReq = null; throw e; });
+    if (!usersReq) {
+      var req = api("/api/admin/users").then(function(j) {
+        if (usersReq === req) usersAt = NOW();
+        return j;
+      }).catch(function (e) { if(usersReq === req) usersReq = null; throw e; });
+      usersReq = req;
+    }
     return usersReq;
   };
   LOAD.users = function () {
     wait("users");
-    getUsers().then(function (j) { U.all = j.users; drawUsers(true); }).catch(function (e) { fail("users", e); });
+    getUsers().then(function (j) { U.all = j.users; drawUsers(true); markUpdated("users",usersAt); }).catch(function (e) { fail("users", e); });
   };
   var filtered = function () {
-    var q = U.q.toLowerCase(), t = NOW();
+    var q = U.q.toLowerCase(), t = usersAt || NOW();
     var l = U.all.filter(function (x) {
+      if (U.joined !== "all" && (!x.created_at || x.created_at <= t - Number(U.joined)*3600)) return false;
       if (q && !(String(x.id) === q || (x.name || "").toLowerCase().indexOf(q) >= 0 || (x.email || "").toLowerCase().indexOf(q) >= 0)) return false;
-      var on = x.plus_until > t;
+      var on = x.plus_until > NOW();
       if (U.plus === "on" && !on) return false;
       if (U.plus === "off" && on) return false;
       if (U.plus === "forever" && x.plus_until < FOREVER) return false;
       if (U.prov !== "all" && x.provider !== U.prov) return false;
       var seen = t - x.seen_at;
-      if (U.act === "day" && seen > 86400) return false;
-      if (U.act === "week" && seen > 7 * 86400) return false;
-      if (U.act === "month" && seen > 30 * 86400) return false;
-      if (U.act === "gone" && seen <= 30 * 86400) return false;
+      if (U.act === "day" && seen >= 86400) return false;
+      if (U.act === "week" && seen >= 7 * 86400) return false;
+      if (U.act === "month" && seen >= 30 * 86400) return false;
+      if (U.act === "gone" && seen < 30 * 86400) return false;
       if (U.act === "never" && x.attempts) return false;
       return true;
     });
@@ -266,30 +420,45 @@
     return l;
   };
   var seg = function (name, cur, opts) {
-    return '<div class="adm-seg" data-f="' + name + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (o[0] === cur ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</div>";
+    return '<div class="adm-seg" data-f="' + name + '">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o[0]) + '"' + ' aria-pressed="' + (o[0] === cur) + '"' + (o[0] === cur ? ' class="on"' : "") + ">" + esc(o[1]) + "</button>"; }).join("") + "</div>";
   };
   var drawUsers = function (full) {
     var p = pane("users");
     if (full) {
+      clearTimeout(searchTimer);
       var provs = {}; U.all.forEach(function (x) { provs[x.provider] = 1; });
       p.innerHTML = '<section class="card adm-card adm-uq">' +
         '<div class="adm-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="uQ" type="search" placeholder="Имя, почта или ID" autocomplete="off" value="' + esc(U.q) + '"></div>' +
-        '<div class="adm-filters"><label>Plus</label>' + seg("plus", U.plus, [["all", "Все"], ["on", "Активен"], ["forever", "Навсегда"], ["off", "Нет"]]) +
+        '<div class="adm-filters"><label>Регистрация</label>' + seg("joined", U.joined, [["all","За всё время"],["1","За час"],["2","За 2 часа"],["24","За сутки"],["168","За 7 дней"]]) +
+        '<label>Plus</label>' + seg("plus", U.plus, [["all", "Все"], ["on", "Активен"], ["forever", "Навсегда"], ["off", "Нет"]]) +
         "<label>Вход</label>" + seg("prov", U.prov, [["all", "Все"]].concat(Object.keys(provs).map(function (k) { return [k, PRV[k] || k]; }))) +
-        "<label>Был на сайте</label>" + seg("act", U.act, [["all", "Когда угодно"], ["day", "Сегодня"], ["week", "За неделю"], ["month", "За месяц"], ["gone", "Давно"], ["never", "Не решал"]]) + "</div>" +
-        '<div id="uList"></div></section>';
-      var inp = p.querySelector("#uQ"), tm = 0;
-      inp.addEventListener("input", function () { clearTimeout(tm); tm = setTimeout(function () { U.q = inp.value.trim(); U.page = 0; drawUsers(); }, 150); });
+        "<label>Активность</label>" + seg("act", U.act, [["all", "Когда угодно"], ["day", "За сутки"], ["week", "За неделю"], ["month", "За месяц"], ["gone", "Более 30 дней назад"], ["never", "Без ответов"]]) + "</div>" +
+        '<div class="am-filterline"><span id="uSummary" role="status"></span><button type="button" class="am-reset" id="uReset">Сбросить фильтры</button></div><div id="uList"></div></section>';
+      var inp = p.querySelector("#uQ");
+      inp.setAttribute("aria-label","Имя, почта или ID");
+      inp.addEventListener("input", function () { clearTimeout(searchTimer); U.q = inp.value.trim(); U.page = 0; searchTimer = setTimeout(function () { drawUsers(); }, 120); });
+      p.querySelector("#uReset").onclick = function(){ jump("all"); };
       p.querySelectorAll(".adm-filters .adm-seg").forEach(function (sg) {
+        var select = document.createElement('select'), group = sg.previousElementSibling;
+        select.id = 'select-' + sg.dataset.f;
+        select.setAttribute('aria-label',group.textContent);
+        sg.querySelectorAll('button').forEach(function(b) {
+          select.add(new Option(b.textContent,b.dataset.v,false,b.classList.contains('on')));
+        });
+        select.onchange = function(){ sg.querySelectorAll('button')[select.selectedIndex].click(); };
+        group.appendChild(select);
         sg.onclick = function (e) {
           var b = e.target.closest("[data-v]"); if (!b) return;
-          U[sg.getAttribute("data-f")] = b.getAttribute("data-v"); U.page = 0;
-          sg.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+          U[sg.getAttribute("data-f")] = b.getAttribute("data-v"); U.page = 0; select.value = b.dataset.v;
+          sg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed",x===b); x.classList.toggle("on", x === b); });
           drawUsers();
         };
       });
     }
+    clearTimeout(searchTimer);
     var l = filtered(), pages = Math.max(1, Math.ceil(l.length / PER));
+    var started = l.reduce(function(n,x){return n + (x.attempts > 0 ? 1 : 0);},0);
+    p.querySelector("#uSummary").textContent = "С ответами " + num(started) + "   ·   Без ответов " + num(l.length - started) + (U.all.length >= 5000 ? "   ·   По загруженным аккаунтам" : "");
     if (U.page >= pages) U.page = pages - 1;
     var cols = [["id", "ID"], ["name", "Имя"], ["provider", "Вход"], ["created_at", "Создан"], ["seen_at", "Был"], ["attempts", "Ответов", 1], ["acc", "Точность", 1], ["counted", "Привёл", 1], ["plus_until", "Plus"]];
     var th = cols.map(function (c) {
@@ -297,16 +466,17 @@
     }).join("");
     var rows = l.slice(U.page * PER, U.page * PER + PER).map(function (x) {
       var ps = plusState(x), ac = x.attempts ? pct(x.good, x.attempts) : null;
-      return '<tr data-user="' + x.id + '"><td class="mono">' + x.id + (x.admin ? ' <span class="adm-tag">админ</span>' : "") + '</td><td><b class="un">' + esc(x.name || "—") + "</b>" +
-        (x.email ? '<small class="sub">' + esc(x.email) + "</small>" : "") + "</td><td>" + esc(PRV[x.provider] || x.provider) + "</td><td>" + dDay(x.created_at) + '</td><td title="' + esc(dt(x.seen_at)) + '">' + ago(x.seen_at) + '</td><td class="nr">' + num(x.attempts) +
+      return '<tr tabindex="0" data-user="' + x.id + '"><td class="mono">' + x.id + (x.admin ? ' <span class="adm-tag">админ</span>' : "") + '</td><td><b class="un">' + esc(x.name || "—") + "</b>" +
+        (x.email ? '<small class="sub">' + esc(x.email) + "</small>" : "") + "</td><td>" + esc(PRV[x.provider] || x.provider) + '</td><td title="' + esc(dt(x.created_at)) + '">' + (U.joined !== "all" ? dt(x.created_at) : dDay(x.created_at)) + '</td><td title="' + esc(dt(x.seen_at)) + '">' + ago(x.seen_at) + '</td><td class="nr">' + num(x.attempts) +
         '</td><td class="nr">' + (ac == null ? '<span class="mute">—</span>' : '<span class="acc ' + accCls(ac) + '">' + ac + "%</span>") + '</td><td class="nr">' + (x.invited ? x.counted + '<small class="mute"> / ' + x.invited + "</small>" : '<span class="mute">—</span>') +
         '</td><td><span class="adm-pl ' + ps.cls + '">' + (ps.on ? '<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><path d="M13.6 7.5h4.8v6.1h6.1v4.8h-6.1v6.1h-4.8v-6.1H7.5v-4.8h6.1z"/></svg>' : "") + ps.txt + "</span></td></tr>";
     }).join("");
     var box = pane("users").querySelector("#uList");
-    box.innerHTML = '<div class="adm-tl"><span>Найдено <b>' + num(l.length) + "</b> из " + num(U.all.length) + '</span><button type="button" class="btn ghost sm" id="uCsv">Выгрузить найденных в CSV</button></div>' +
+    box.innerHTML = '<div class="adm-tl"><span>Найдено <b>' + num(l.length) + "</b> из " + num(U.all.length) + '</span><button type="button" class="btn ghost sm" id="uCsv">Скачать выборку в CSV</button></div>' +
       '<div class="adm-tw"><table class="adm-t adm-users"><thead><tr>' + th + "</tr></thead><tbody>" + (rows || '<tr><td colspan="9" class="mute adm-empty">Никого не нашлось — измените фильтры.</td></tr>') + "</tbody></table></div>" +
       (pages > 1 ? '<div class="adm-pg"><button type="button" class="btn ghost sm" data-pg="-1"' + (U.page ? "" : " disabled") + '>← Назад</button><span>' + (U.page + 1) + " из " + pages +
         '</span><button type="button" class="btn ghost sm" data-pg="1"' + (U.page < pages - 1 ? "" : " disabled") + ">Дальше →</button></div>" : "");
+    box.onkeydown = function(e){if (e.key==="Enter" && e.target.matches("tr[data-user]")) openUser(+e.target.dataset.user);};
     box.onclick = function (e) {
       var s = e.target.closest("[data-sort]");
       if (s) { var k = s.getAttribute("data-sort"); if (U.sort === k) U.dir = -U.dir; else { U.sort = k; U.dir = k === "name" || k === "provider" ? 1 : -1; } drawUsers(); return; }
@@ -320,20 +490,21 @@
       var tr = e.target.closest("[data-user]"); if (tr) openUser(+tr.getAttribute("data-user"));
     };
   };
-
   /* ---------- карточка пользователя (панель справа) ---------- */
   var drawer = document.createElement("div"); drawer.className = "adm-dr"; drawer.hidden = true;
   drawer.innerHTML = '<div class="adm-dr-bg" data-close></div><aside class="adm-dr-p" role="dialog" aria-modal="true" aria-label="Пользователь"><button type="button" class="adm-x" data-close aria-label="Закрыть">×</button><div id="drBody"></div></aside>';
   document.body.appendChild(drawer);
-  var closeDr = function () { drawer.hidden = true; document.documentElement.classList.remove("adm-lock"); };
+  var drawerRun = 0;
+  var closeDr = function () { drawerRun++; drawer.hidden = true; document.documentElement.classList.remove("adm-lock"); };
   drawer.addEventListener("click", function (e) { if (e.target.closest("[data-close]")) closeDr(); var o = e.target.closest("[data-open-user]"); if (o) openUser(+o.getAttribute("data-open-user")); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !drawer.hidden) closeDr(); });
   var openUser = function (id) {
+    var run = ++drawerRun;
     drawer.hidden = false; document.documentElement.classList.add("adm-lock");
     var b = drawer.querySelector("#drBody"); b.innerHTML = '<p class="wait">Загружаю…</p>';
-    api("/api/admin/user?id=" + id).then(function (d) { drawUser(d); }).catch(function (e) { b.innerHTML = '<p class="bad">' + esc(e.message) + "</p>"; });
+    api("/api/admin/user?id=" + id).then(function (d) { if (run === drawerRun) drawUser(d,run); }).catch(function (e) { if (run === drawerRun) b.innerHTML = '<p class="bad">' + esc(e.message) + "</p>"; });
   };
-  var drawUser = function (d) {
+  var drawUser = function (d,run) {
     var u = d.user, ps = plusState(u), b = drawer.querySelector("#drBody");
     var ac = u.attempts ? pct(u.good, u.attempts) : 0;
     var days = fillDays(d.days.map(function (x) { return { d: x.d, n: x.n, good: x.good }; }), 30);
@@ -346,7 +517,7 @@
       "<b>" + (ps.cls === "forever" ? "Навсегда" : ps.on ? "до " + dDay(u.plus_until) : "Не активен") + "</b>" + (ps.left ? "<small>осталось " + ps.left + "</small>" : "") + (u.plus_src ? "<small>откуда: " + esc(u.plus_src) + "</small>" : "") + "</div></div>" +
       '<div class="ud-act"><span class="ud-l">Добавить</span><div class="ud-chips">' + [7, 30, 90, 365].map(function (n) { return '<button type="button" data-pd="' + n + '">+' + n + " дн.</button>"; }).join("") + "</div>" +
       '<form class="ud-row" id="drDays"><input name="n" type="number" min="1" max="3650" value="14" aria-label="Сколько дней"><button class="btn ghost sm" type="submit" name="add" value="1">Добавить дни</button><button class="btn ghost sm" type="submit" name="sub" value="1"' + (ps.cls === "forever" ? " disabled" : "") + ">Убрать дни</button></form>" +
-      '<form class="ud-row" id="drUntil"><input name="d" type="date" aria-label="До какой даты"><button class="btn ghost sm" type="submit">Plus до этой даты</button></form>' +
+      '<form class="ud-row" id="drUntil"><input name="d" type="date" aria-label="До какой даты (МСК)"><button class="btn ghost sm" type="submit">Plus до этой даты</button></form>' +
       '<div class="ud-row"><button type="button" class="btn plus sm" data-pf="1"' + (ps.cls === "forever" ? " disabled" : "") + '>Выдать навсегда</button>' + (ps.on ? '<button type="button" class="btn ghost sm danger" data-prm="1">Снять Plus</button>' : "") + "</div>" +
       '<p class="ud-msg" id="drMsg"></p></div>' +
       (d.plus_log.length ? '<details class="ud-log"><summary>История Plus · ' + d.plus_log.length + "</summary><ul>" + d.plus_log.map(function (x) {
@@ -364,14 +535,15 @@
     if (d.payments.length) html += '<section class="ud-sec"><h3>Оплаты</h3><ul class="ud-inv">' + d.payments.map(function (x) { return "<li><span>" + dt(x.created_at) + "</span><b>" + num(x.amount) + ' ₽</b><em class="' + (x.status === "succeeded" ? "ok" : "no") + '">' + payStatus(x.status) + "</em></li>"; }).join("") + "</ul></section>";
     b.innerHTML = html;
     var msg = b.querySelector("#drMsg");
+    var saving = false;
     var send = function (body, q) {
-      if (q && !confirm(q)) return;
+      if (saving || (q && !confirm(q))) return;
+      saving = true;
       msg.textContent = "Сохраняю…";
       api("/api/admin/plus", { method: "POST", body: Object.assign({ user_id: u.id, note: "вручную" }, body) }).then(function (j) {
-        U.all.forEach(function (x) { if (x.id === u.id) x.plus_until = j.plus_until; });
-        if (loaded.users) drawUsers();
-        openUser(u.id);
-      }).catch(function (e) { msg.textContent = e.message; });
+        invalidate();
+        if (run === drawerRun) openUser(u.id);
+      }).catch(function (e) { saving = false; msg.textContent = e.message; });
     };
     b.querySelectorAll("[data-pd]").forEach(function (x) { x.onclick = function () { send({ days: +x.getAttribute("data-pd"), delta: true }); }; });
     b.querySelector("#drDays").addEventListener("submit", function (e) {
@@ -381,7 +553,7 @@
     });
     b.querySelector("#drUntil").addEventListener("submit", function (e) {
       e.preventDefault(); var v = e.target.d.value; if (!v) return;
-      var t = Math.floor(new Date(v + "T23:59:59").getTime() / 1000);
+      var t = Math.floor(new Date(v + "T23:59:59+03:00").getTime() / 1000);
       if (t <= NOW()) { msg.textContent = "Дата должна быть в будущем."; return; }
       send({ until: t });
     });
@@ -389,47 +561,64 @@
     var rm = b.querySelector("[data-prm]"); if (rm) rm.onclick = function () { send({ remove: true }, "Снять Plus у «" + u.name + "»?"); };
   };
   var payStatus = function (s) { return { succeeded: "оплачен", pending: "ожидает", canceled: "отменён", waiting_for_capture: "ждёт подтверждения" }[s] || s; };
-
   /* ---------- Задания ---------- */
-  var T = { exam: "ege", sort: "no", f: "all", shown: 10 };
+  var hardMath = Promise.resolve(), hardObserver;
+  var T = { exam: "ege", source: "all", sort: "no", f: "all", shown: 10 };
   LOAD.tasks = function () {
     wait("tasks");
-    (statsCache ? Promise.resolve(statsCache) : api("/api/admin/stats?days=" + state.period)).then(function (s) { statsCache = s; drawTasks(s); }).catch(function (e) { fail("tasks", e); });
+    stats().then(function (s) { drawTasks(s); markUpdated("tasks",s.now); }).catch(function (e) { fail("tasks", e); });
   };
   var taskCache = {};
   var taskData = function (exam, no) {
     var k = exam + no;
-    if (!taskCache[k]) taskCache[k] = fetch(ROOT + (exam === "oge" ? "oge/" : "") + "data/" + no + ".json").then(function (r) { return r.json(); }).catch(function () { return []; })
+    if (!taskCache[k]) taskCache[k] = fetch(ROOT + (exam === "oge" ? "oge/" : "") + "data/" + no + ".json").then(function (r) { if(!r.ok) throw Error(); return r.json(); }).catch(function () { delete taskCache[k]; return []; })
       .then(function (l) { var m = {}; l.forEach(function (t) { m[t.id] = t; }); return m; });
     return taskCache[k];
   };
   var drawTasks = function (s) {
+    if (hardObserver) hardObserver.disconnect();
+    var oldList = pane("tasks").querySelector("#hardL");
+    if (oldList && window.MathJax && MathJax.typesetClear) MathJax.typesetClear([oldList]);
     var exams = {}; s.per.forEach(function (p) { exams[p.exam] = 1; });
     if (!exams[T.exam]) T.exam = Object.keys(exams)[0] || "ege";
     var per = s.per.filter(function (p) { return p.exam === T.exam; });
     var l = per.slice().sort(function (a, b) { return T.sort === "acc" ? pct(a.good, a.n) - pct(b.good, b.n) : T.sort === "n" ? b.n - a.n : a.no - b.no; });
     var maxN = Math.max.apply(null, per.map(function (p) { return p.n; }).concat([1]));
     var html = Object.keys(exams).length > 1 ? '<div class="adm-bar"><span>Экзамен</span>' + seg("exam", T.exam, Object.keys(exams).map(function (k) { return [k, k === "oge" ? "ОГЭ" : "ЕГЭ"]; })) + "</div>" : "";
-    html += card("Точность по номерам", '<div class="adm-nums">' + (l.length ? l.map(function (p) {
+    html += card("Точность по номерам · за всё время", '<div class="adm-nums">' + (l.length ? l.map(function (p) {
       var a = pct(p.good, p.n);
       return '<div class="an" data-tip="№ ' + p.no + "<br>ответов: " + num(p.n) + "<br>учеников: " + p.users + "<br>верно: " + a + '%"><span class="an-no">№ ' + p.no + "</span>" + meter(a) +
         '<b class="acc ' + accCls(a) + '">' + a + '%</b><span class="an-n"><s style="width:' + Math.round(100 * p.n / maxN) + '%"></s></span><small>' + num(p.n) + " отв. · " + p.users + " уч.</small></div>";
     }).join("") : '<p class="mute">Пока нет ответов.</p>') + "</div>",
       seg("tsort", T.sort, [["no", "По номеру"], ["acc", "Сначала трудные"], ["n", "Популярные"]]));
     var hard = s.hard.filter(function (t) { return t.exam === T.exam; }), nos = {};
-    hard.forEach(function (t) { nos[t.no] = (nos[t.no] || 0) + 1; });
-    var hl = hard.filter(function (t) { return T.f === "all" || String(t.no) === T.f; });
-    html += card("Самые трудные задачи", '<p class="adm-lead">Задачи, на которые ответили хотя бы 4 раза, — от самой низкой доли верных ответов. Нажмите, чтобы открыть задачу на сайте.</p>' +
+    function sourceKey(t) {
+      var link = archiveLink(t);
+      if (link) return link.href.indexOf("larin/") >= 0 ? "larin" : "egkr";
+      return t.src && t.src !== "fipi" ? "own" : "fipi";
+    }
+    function number(t) { var link = archiveLink(t); return link ? link.no : String(t.no); }
+    var kinds = [["all","Все источники"],["fipi","ФИПИ"],["own","Аналоги"],["egkr","ЕГКР"],["larin","Ларин"]].filter(function(pair){
+      return pair[0] === "all" || hard.some(function(t){return sourceKey(t)===pair[0];});
+    });
+    if (!kinds.some(function(k){return k[0] === T.source;})) T.source = "all";
+    if (T.source !== "all") hard = hard.filter(function(t){return sourceKey(t) === T.source;});
+    hard.forEach(function (t) { var n = number(t); nos[n] = (nos[n] || 0) + 1; });
+    if (!nos[T.f]) T.f = "all";
+    var hl = hard.filter(function (t) { return T.f === "all" || number(t) === T.f; });
+    html += card("Самые трудные задачи", '<p class="adm-lead">В списке задачи с четырьмя и более ответами. Сначала идут те, где ошибались чаще всего. Фильтры действуют в пределах 60 задач из общей сводки.</p>' +
+      (kinds.length > 2 ? seg("source",T.source,kinds) : "") +
       (Object.keys(nos).length > 1 ? '<div class="mist-chips" id="hardF"><button type="button" data-hf="all"' + (T.f === "all" ? ' class="on"' : "") + ">Все <i>" + hard.length + "</i></button>" +
         Object.keys(nos).sort(function (a, b) { return a - b; }).map(function (n) { return '<button type="button" data-hf="' + n + '"' + (T.f === n ? ' class="on"' : "") + ">№ " + n + " <i>" + nos[n] + "</i></button>"; }).join("") + "</div>" : "") +
       '<div class="adm-hard" id="hardL">' + (hl.length ? "" : '<p class="mute">Пока мало данных: нужны задачи хотя бы с 4 ответами.</p>') + "</div>" +
-      (hl.length > T.shown ? '<button type="button" class="btn ghost mist-more" id="hardMore">Показать ещё <span>' + (hl.length - T.shown) + "</span></button>" : ""));
+      (hl.length > T.shown ? '<button type="button" class="btn ghost mist-more" id="hardMore">Показать ещё <span>' + (Math.min(10,hl.length - T.shown)) + "</span></button>" : ""));
     pane("tasks").innerHTML = html;
     var p = pane("tasks");
     p.querySelectorAll(".adm-seg").forEach(function (sg) {
       sg.onclick = function (e) {
         var b = e.target.closest("[data-v]"); if (!b) return;
-        if (sg.getAttribute("data-f") === "exam") { T.exam = b.getAttribute("data-v"); T.f = "all"; T.shown = 10; }
+        if (sg.getAttribute("data-f") === "exam") { T.exam = b.getAttribute("data-v"); T.source = "all"; T.f = "all"; T.shown = 10; }
+        else if (sg.dataset.f === "source") { T.source = b.dataset.v; T.f = "all"; T.shown = 10; }
         else T.sort = b.getAttribute("data-v");
         drawTasks(s);
       };
@@ -446,28 +635,46 @@
       return { href: ROOT + (l ? "larin/" : "egkr/") + "#t" + t.task_id, no: m[2],
         label: (l ? "Ларин" : "ЕГКР") + " · Вариант " + m[1] + " · Задание " + m[2] };
     }
-    var need = {}; part.forEach(function (t) { if (!archiveLink(t)) need[t.no] = 1; });
-    Promise.all(Object.keys(need).map(function (no) { return taskData(T.exam, no).then(function (m) { return [no, m]; }); })).then(function (res) {
-      var data = {}; res.forEach(function (x) { data[x[0]] = x[1]; });
-      box.innerHTML = part.map(function (t, i) {
-        var own = t.src && t.src !== "fipi", a = pct(t.good, t.n);
-        var href = ROOT + (t.exam === "oge" ? "oge/" : "") + "zadanie-" + t.no + "/" + (own ? "analogi/" : "") + "#t" + t.task_id;
-        var dd = (data[t.no] || {})[t.task_id], tmp = document.createElement("div"); tmp.innerHTML = dd ? dd.html : "";
-        tmp.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });
-        var snip = tmp.textContent.trim() ? tmp.innerHTML : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.task_id);
-        var archive = archiveLink(t);
-        if (archive) { href = archive.href; snip = archive.label; }
-        return '<a class="ah" href="' + esc(href) + '" target="_blank" rel="noopener"><span class="ah-r">' + (i + 1) + '</span><span class="ah-no">№ ' + (archive ? archive.no : t.no) + '</span><span class="ah-t tex">' + snip + "</span>" +
-          '<span class="ah-s"><b class="acc ' + accCls(a) + '">' + a + "%</b>" + meter(a) + "<small>" + t.good + " из " + t.n + " верно · " + t.users + " " + word(t.users, "ученик", "ученика", "учеников") + "</small></span></a>";
-      }).join("");
-      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]).catch(function () {});
+    // Ссылки и числа доступны сразу. Условия подтягиваются при приближении к списку.
+    var rows = part.map(function (t, i) {
+      var own = t.src && t.src !== "fipi", a = pct(t.good, t.n), archive = archiveLink(t);
+      var href = archive ? archive.href : ROOT + (t.exam === "oge" ? "oge/" : "") + "zadanie-" + t.no + "/" + (own ? "analogi/" : "") + "#t" + t.task_id;
+      var snip = archive ? archive.label : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.task_id);
+      return '<a class="ah" href="' + esc(href) + '" target="_blank" rel="noopener"><span class="ah-r">' + (i + 1) + '</span><span class="ah-no">№ ' +
+        (archive ? archive.no : t.no) + '</span><span class="ah-t tex" data-row="' + i + '">' + snip + "</span>" +
+        '<span class="ah-s"><b class="acc ' + accCls(a) + '">' + a + "%</b>" + meter(a) + "<small>" + t.good + " из " + t.n +
+        " верно · " + t.users + " " + word(t.users,"ученик","ученика","учеников") + "</small></span></a>";
+    });
+    box.innerHTML = rows.join("");
+    function preview(node) {
+      var t = part[+node.dataset.row];
+      if (archiveLink(t)) return;
+      taskData(t.exam,t.no).then(function (map) {
+        if (!node.isConnected || !map[t.task_id]) return;
+        var tmp = document.createElement("template");
+        tmp.innerHTML = map[t.task_id].html || "";
+        tmp.content.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });
+        if (!tmp.content.textContent.trim()) return;
+        node.replaceChildren(tmp.content);
+        if (!node.querySelector("math") && !/\$|\\\(|\\\[/.test(node.textContent)) return;
+        hardMath = hardMath.then(function () {
+          if (node.isConnected && window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise([node]);
+        }).catch(function () {});
+      });
+    }
+    hardObserver = window.IntersectionObserver ? new IntersectionObserver(function (entries, self) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && e.target.isConnected) { self.unobserve(e.target); preview(e.target); }
+      });
+    }, { rootMargin: "200px 0px" }) : null;
+    box.querySelectorAll("[data-row]").forEach(function (node) {
+      if (hardObserver) hardObserver.observe(node); else preview(node);
     });
   };
-
   /* ---------- Приглашения ---------- */
   LOAD.refs = function () {
     wait("refs");
-    api("/api/admin/refs").then(drawRefs).catch(function (e) { fail("refs", e); });
+    api("/api/admin/refs").then(function(r){drawRefs(r); markUpdated("refs");}).catch(function (e) { fail("refs", e); });
   };
   var drawRefs = function (r) {
     var days = fillDays(r.days, 90), goal = r.rules.goal;
@@ -506,13 +713,12 @@
       if (e.target.closest("#refCsv")) exportWhat("refs");
     };
   };
-
   /* ---------- Plus и оплаты ---------- */
   LOAD.plus = function () {
     wait("plus");
     Promise.all([api("/api/admin/payments"), U.all.length ? Promise.resolve({ users: U.all }) : getUsers()]).then(function (r) {
       if (!U.all.length) U.all = r[1].users;
-      drawPlus(r[0].payments, U.all);
+      drawPlus(r[0].payments, U.all); markUpdated("plus",usersAt);
     }).catch(function (e) { fail("plus", e); });
   };
   var drawPlus = function (pays, users) {
@@ -546,7 +752,6 @@
       if (e.target.closest("#payCsv")) exportWhat("payments");
     };
   };
-
   /* ---------- Выгрузка ---------- */
   LOAD.export = function () {
     var items = [["users", "Пользователи", "Все аккаунты: имя, вход, даты, ответы и точность, Plus и откуда он, кого пригласил."],
@@ -561,9 +766,7 @@
       }).join("") + "</div></section>";
     pane("export").onclick = function (e) { var b = e.target.closest("[data-exp]"); if (b) exportWhat(b.getAttribute("data-exp"), b); };
   };
-
   /* ---------- старт ---------- */
   if (!token()) { sub.innerHTML = 'Нужно <a href="' + ROOT + 'vhod/?next=/admin/">войти</a>.'; root.hidden = true; return; }
   show(state.tab);
-  if (state.tab !== "over") { loaded.over = 1; LOAD.over(); }
 })();
