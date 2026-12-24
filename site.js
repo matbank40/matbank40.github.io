@@ -157,7 +157,7 @@
 
     function welcome() {
       body.innerHTML = '<img class="tour-logo" src="' + (document.querySelector(".logo img") || {}).src + '" alt="">' +
-        '<h2 id="tour-title">Добро пожаловать!</h2><p>Здесь задачи открытого банка ФИПИ ' + (RUS ? "по русскому языку" : EXAM === "oge" ? "для ОГЭ по математике" : "по профильной математике") + '. Показать за полминуты, как всё устроено?</p>';
+        '<h2 id="tour-title">Добро пожаловать!</h2><p>' + (RUS ? "Здесь задания ЕГЭ по русскому языку: из демоверсий ФИПИ и похожие от matbank" : "Здесь задачи открытого банка ФИПИ " + (EXAM === "oge" ? "для ОГЭ по математике" : "по профильной математике")) + '. Показать за полминуты, как всё устроено?</p>';
       dots.innerHTML = "";
       btns.innerHTML = '<button class="btn ghost" data-a="skip" type="button">Пропустить</button><button class="btn red" data-a="next" type="button">Показать</button>';
       i = -1;
