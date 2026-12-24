@@ -166,8 +166,11 @@
   };
   /* ---------- каркас: вкладки ---------- */
   var TABS = [["over", "Обзор"], ["users", "Пользователи"], ["tasks", "Задания"], ["refs", "Приглашения"], ["plus", "Plus и оплаты"], ["export", "Выгрузка"]];
-  var state = { tab: "over", period: 30 };
-  try { state.tab = sessionStorage.getItem("adm-tab") || "over"; state.period = +sessionStorage.getItem("adm-period") || 30; } catch (e) {}
+  var state = { tab: "over", period: 30, exam: "" };   // exam: "" — все предметы
+  var EXN = { ege: "Математика", rus: "Русский", oge: "ОГЭ" }, EXH = { ege: "", rus: "rus/", oge: "oge/" };
+  function exn(k) { return EXN[k] || k; }
+  function exh(k) { return ROOT + (EXH[k] || ""); }
+  try { state.tab = sessionStorage.getItem("adm-tab") || "over"; state.period = +sessionStorage.getItem("adm-period") || 30; state.exam = sessionStorage.getItem("adm-exam") || ""; if (state.exam && !EXN[state.exam]) state.exam = ""; } catch (e) {}
   if (location.hash.length > 1 && TABS.some(function (t) { return t[0] === location.hash.slice(1); })) state.tab = location.hash.slice(1);
   var symbols = {
     over:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -245,12 +248,12 @@
   /* ---------- Обзор ---------- */
   var LOAD = {};
   // Запрос общий для обзора и заданий. Ответ живёт только в этой вкладке.
-  var statsReq = null, statsPeriod = 0, statsRun = 0, activityView = "n";
+  var statsReq = null, statsPeriod = "", statsRun = 0, activityView = "n";
   function stats() {
-    var p = state.period;
+    var p = state.period + "|" + state.exam;
     if (!statsReq || statsPeriod !== p) {
       statsPeriod = p;
-      var req = api("/api/admin/stats?days=" + p).catch(function (e) {
+      var req = api("/api/admin/stats?days=" + state.period + (state.exam ? "&exam=" + state.exam : "")).catch(function (e) {
         if (statsReq === req) statsReq = null;
         throw e;
       });
@@ -318,7 +321,10 @@
     var result = card("Точность ответов",'<div class="am-score"><b style="--pct:' + (accuracy || 0) + '%"><span>' + (accuracy === null ? "—" : accuracy + "%") + '</span></b>' +
       '<div><strong>' + num(a.good) + '</strong> верных из ' + num(a.total) + '<br><span>За всё время</span></div></div>' +
       '<button type="button" class="am-jump secondary" data-jump="tasks">Трудные задания' + icon("arrow") + '</button>',"","am-accuracy");
-    return kpi + '<div class="am-main">' + plots + side + '</div><div class="adm-two am-detail">' + result;
+    // переключатель предмета: отвечает сервер, поэтому показываем, только когда он это умеет
+    var subj = s.exams ? '<div class="adm-bar adm-subj"><span>Предмет</span>' + seg("subject", s.exam || "", [["", "Все"], ["ege", "Математика"], ["rus", "Русский"]]) +
+      (s.exam ? "<small>Ответы, точность и графики — только по этому предмету. Аккаунты, Plus и выручка общие.</small>" : "") + "</div>" : "";
+    return subj + kpi + '<div class="am-main">' + plots + side + '</div><div class="adm-two am-detail">' + result;
   }
   LOAD.over = function () {
     var run = ++statsRun;
@@ -360,6 +366,12 @@
           if (+b.dataset.p === state.period) return;
           state.period = +b.dataset.p;
           try { sessionStorage.setItem("adm-period",state.period); } catch (ignore) {}
+          LOAD.over(); return;
+        }
+        if (b.closest("[data-f=subject]")) {
+          if (b.dataset.v === state.exam) return;
+          state.exam = b.dataset.v; T.exam = state.exam || T.exam;
+          try { sessionStorage.setItem("adm-exam", state.exam); } catch (ignore) {}
           LOAD.over(); return;
         }
         if (b.dataset.v) {
@@ -526,7 +538,7 @@
     // статистика
     html += '<section class="ud-sec"><h3>Решения</h3><div class="ud-k"><div><b>' + num(u.attempts) + "</b><span>ответов</span></div><div><b>" + (u.attempts ? ac + "%" : "—") + "</b><span>верных</span></div><div><b>" + num(d.marks) + "</b><span>отмечено трудными</span></div></div>" +
       (u.attempts ? chart({ w: 480, h: 170, labels: days.map(function (x) { return dShort(x.d); }), bars: days.map(function (x) { return x.n; }), tip: function (i) { var x = days[i]; return "<b>" + dShort(x.d) + "</b><br>ответов: " + x.n + (x.n ? " · верно " + pct(x.good, x.n) + "%" : ""); } }) : '<p class="mute">Ещё ничего не решал.</p>') +
-      (d.per.length ? '<div class="ud-per">' + d.per.map(function (x) { var a = pct(x.good, x.n); return "<div><span>" + (x.exam === "oge" ? "ОГЭ " : "№ ") + x.no + "</span>" + meter(a) + '<b class="acc ' + accCls(a) + '">' + a + "%</b><small>" + x.n + "</small></div>"; }).join("") + "</div>" : "") + "</section>";
+      (d.per.length ? '<div class="ud-per">' + d.per.map(function (x) { var a = pct(x.good, x.n); return "<div><span>" + (x.exam === "ege" ? "№ " : x.exam === "rus" ? "Рус. № " : exn(x.exam) + " ") + x.no + "</span>" + meter(a) + '<b class="acc ' + accCls(a) + '">' + a + "%</b><small>" + x.n + "</small></div>"; }).join("") + "</div>" : "") + "</section>";
     // приглашения
     html += '<section class="ud-sec"><h3>Приглашения</h3><div class="ud-k"><div><b>' + num(d.visits) + "</b><span>переходов по ссылке</span></div><div><b>" + d.invited.length + "</b><span>пришли</span></div><div><b>" + num(u.counted) + "</b><span>засчитано</span></div></div>" +
       (d.invited.length ? '<ul class="ud-inv">' + d.invited.map(function (x) {
@@ -563,7 +575,7 @@
   var payStatus = function (s) { return { succeeded: "оплачен", pending: "ожидает", canceled: "отменён", waiting_for_capture: "ждёт подтверждения" }[s] || s; };
   /* ---------- Задания ---------- */
   var hardMath = Promise.resolve(), hardObserver;
-  var T = { exam: "ege", source: "all", sort: "no", f: "all", shown: 10 };
+  var T = { exam: state.exam || "ege", source: "all", sort: "no", f: "all", shown: 10 };
   LOAD.tasks = function () {
     wait("tasks");
     stats().then(function (s) { drawTasks(s); markUpdated("tasks",s.now); }).catch(function (e) { fail("tasks", e); });
@@ -571,7 +583,7 @@
   var taskCache = {};
   var taskData = function (exam, no) {
     var k = exam + no;
-    if (!taskCache[k]) taskCache[k] = fetch(ROOT + (exam === "oge" ? "oge/" : "") + "data/" + no + ".json").then(function (r) { if(!r.ok) throw Error(); return r.json(); }).catch(function () { delete taskCache[k]; return []; })
+    if (!taskCache[k]) taskCache[k] = fetch(exh(exam) + "data/" + no + ".json").then(function (r) { if(!r.ok) throw Error(); return r.json(); }).catch(function () { delete taskCache[k]; return []; })
       .then(function (l) { var m = {}; l.forEach(function (t) { m[t.id] = t; }); return m; });
     return taskCache[k];
   };
@@ -584,7 +596,7 @@
     var per = s.per.filter(function (p) { return p.exam === T.exam; });
     var l = per.slice().sort(function (a, b) { return T.sort === "acc" ? pct(a.good, a.n) - pct(b.good, b.n) : T.sort === "n" ? b.n - a.n : a.no - b.no; });
     var maxN = Math.max.apply(null, per.map(function (p) { return p.n; }).concat([1]));
-    var html = Object.keys(exams).length > 1 ? '<div class="adm-bar"><span>Экзамен</span>' + seg("exam", T.exam, Object.keys(exams).map(function (k) { return [k, k === "oge" ? "ОГЭ" : "ЕГЭ"]; })) + "</div>" : "";
+    var html = Object.keys(exams).length > 1 ? '<div class="adm-bar"><span>Предмет</span>' + seg("exam", T.exam, Object.keys(exams).map(function (k) { return [k, exn(k)]; })) + "</div>" : "";
     html += card("Точность по номерам · за всё время", '<div class="adm-nums">' + (l.length ? l.map(function (p) {
       var a = pct(p.good, p.n);
       return '<div class="an" data-tip="№ ' + p.no + "<br>ответов: " + num(p.n) + "<br>учеников: " + p.users + "<br>верно: " + a + '%"><span class="an-no">№ ' + p.no + "</span>" + meter(a) +
@@ -629,7 +641,7 @@
     if (!part.length) return;
     function archiveLink(t) {
       var m = /^v(5[4-9][0-9]|95[1-7]|2512)-(20|1[0-9]|[1-9])$/.exec(t.task_id);
-      if (!m || t.exam === "oge") return null;
+      if (!m || t.exam !== "ege") return null;
       var l = m[1][0] === "5";
       if (!l && m[2] === "20") return null;
       return { href: ROOT + (l ? "larin/" : "egkr/") + "#t" + t.task_id, no: m[2],
@@ -638,7 +650,7 @@
     // Ссылки и числа доступны сразу. Условия подтягиваются при приближении к списку.
     var rows = part.map(function (t, i) {
       var own = t.src && t.src !== "fipi", a = pct(t.good, t.n), archive = archiveLink(t);
-      var href = archive ? archive.href : ROOT + (t.exam === "oge" ? "oge/" : "") + "zadanie-" + t.no + "/" + (own ? "analogi/" : "") + "#t" + t.task_id;
+      var href = archive ? archive.href : exh(t.exam) + "zadanie-" + t.no + "/" + (own && t.exam !== "rus" ? "analogi/" : "") + "#t" + t.task_id;
       var snip = archive ? archive.label : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.task_id);
       return '<a class="ah" href="' + esc(href) + '" target="_blank" rel="noopener"><span class="ah-r">' + (i + 1) + '</span><span class="ah-no">№ ' +
         (archive ? archive.no : t.no) + '</span><span class="ah-t tex" data-row="' + i + '">' + snip + "</span>" +
@@ -651,6 +663,7 @@
       if (archiveLink(t)) return;
       taskData(t.exam,t.no).then(function (map) {
         if (!node.isConnected || !map[t.task_id]) return;
+        if (map[t.task_id].s) { node.textContent = map[t.task_id].s; return; }
         var tmp = document.createElement("template");
         tmp.innerHTML = map[t.task_id].html || "";
         tmp.content.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });

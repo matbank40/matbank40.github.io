@@ -62,7 +62,9 @@
   "use strict";
 
   /* ---------- объявление: показывается один раз, пока админ не выпустит новое ---------- */
-  var EXKEY = document.body.getAttribute("data-exam") === "oge" ? "oge-" : "";  // настройки ЕГЭ и ОГЭ не смешиваем
+  var EXAM = document.body.getAttribute("data-exam"), RUS = EXAM === "rus";
+  var EXKEY = EXAM === "oge" ? "oge-" : RUS ? "rus-" : "";  // настройки разных предметов не смешиваем
+  var SOLT = RUS ? ["Объяснение", "Скрыть объяснение"] : ["Решение", "Скрыть решение"];
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
   function showNotice() {
@@ -121,7 +123,7 @@
 
   /* ---------- обучение для тех, кто зашёл впервые ---------- */
   var TOUR = [
-    { t: "Задания по номерам", p: "Все задачи открытого банка ФИПИ разложены по номерам " + (EXKEY ? "ОГЭ" : "ЕГЭ") + ". Выберите номер на главной — откроются все его задачи.",
+    { t: "Задания по номерам", p: "Все задачи открытого банка ФИПИ разложены по номерам " + (EXAM === "oge" ? "ОГЭ" : "ЕГЭ") + ". Выберите номер на главной — откроются все его задачи.",
       art: '<div class="tv-tiles"><div class="tv-tile"><b>Задание 7</b><span>Простейшие уравнения</span><i>Открыть задания →</i></div><div class="tv-tile"><b>Задание 9</b><span>Производная</span><i>Открыть задания →</i></div></div>' },
     { t: "Проверьте свой ответ", p: "В задачах первой части впишите ответ и нажмите «Проверить». Дробь можно писать через запятую или точку.",
       art: '<div class="tv-row"><span class="tv-input">−6</span><span class="tv-pill">Проверить</span><span class="tv-ok">Верно</span></div>' },
@@ -135,6 +137,14 @@
       art: '<div class="tv-row"><span class="tv-pill">PDF</span><span class="tv-pill">Скачать PDF</span><span class="tv-zoom">⤢</span></div>' }
   ];
 
+  if (RUS) {
+    TOUR[0].p = "Задания из демоверсий ФИПИ разложены по номерам ЕГЭ. Выберите номер на главной странице русского языка — откроются все его задания.";
+    TOUR[0].art = '<div class="tv-tiles"><div class="tv-tile"><b>Задание 4</b><span>Ударения</span><i>Открыть задания →</i></div><div class="tv-tile"><b>Задание 15</b><span>Н и НН</span><i>Открыть задания →</i></div></div>';
+    TOUR[1].p = "Впишите цифры или слово и нажмите «Проверить». Порядок цифр важен только в заданиях 8 и 22 — как на экзамене.";
+    TOUR[1].art = '<div class="tv-row"><span class="tv-input">1245</span><span class="tv-pill">Проверить</span><span class="tv-ok">Верно</span></div>';
+    TOUR.pop();
+  }
+
   function showTour(done) {
     var i = 0;
     var el = document.createElement("div");
@@ -147,7 +157,7 @@
 
     function welcome() {
       body.innerHTML = '<img class="tour-logo" src="' + (document.querySelector(".logo img") || {}).src + '" alt="">' +
-        '<h2 id="tour-title">Добро пожаловать!</h2><p>Здесь задачи открытого банка ФИПИ ' + (EXKEY ? "для ОГЭ по математике" : "по профильной математике") + '. Показать за полминуты, как всё устроено?</p>';
+        '<h2 id="tour-title">Добро пожаловать!</h2><p>Здесь задачи открытого банка ФИПИ ' + (RUS ? "по русскому языку" : EXAM === "oge" ? "для ОГЭ по математике" : "по профильной математике") + '. Показать за полминуты, как всё устроено?</p>';
       dots.innerHTML = "";
       btns.innerHTML = '<button class="btn ghost" data-a="skip" type="button">Пропустить</button><button class="btn red" data-a="next" type="button">Показать</button>';
       i = -1;
@@ -231,7 +241,7 @@
   // а наша не зависит от фокуса (на iPhone фокус теряется при нажатии на кнопку — из-за этого клавиатура сворачивалась)
   function prepAnswers(root) {
     if (!TOUCH) return;
-    (root || document).querySelectorAll(".ans").forEach(function (i) {
+    (root || document).querySelectorAll(".ans:not([data-w])").forEach(function (i) {   // слово вводят обычной клавиатурой
       i.setAttribute("inputmode", "none"); i.readOnly = true; i.setAttribute("enterkeyhint", "done");
     });
   }
@@ -298,7 +308,7 @@
   if (TOUCH) {
     document.addEventListener("click", function (e) {
       var t = e.target;
-      if (t.classList && t.classList.contains("ans")) { prepAnswers(t.parentNode); kbShow(t); return; }
+      if (t.classList && t.classList.contains("ans") && !t.hasAttribute("data-w")) { prepAnswers(t.parentNode); kbShow(t); return; }
       // тап мимо поля и мимо клавиатуры — прячем
       if (KB && KB.classList.contains("on") && !KB.contains(t) && !t.closest(".verdict, .tools")) kbHide();
     });
@@ -322,15 +332,39 @@
     });
   }
 
+  // русский язык: k = "set" — цифры в любом порядке, "seq" — порядок важен, "word" — слово; у математики k нет
+  function digits(s) { return String(s).replace(/\D/g, ""); }
+  function plainWord(s) { return String(s).toLowerCase().replace(/ё/g, "е").replace(/[^а-яa-z0-9]/g, ""); }
+  function answerOk(task, value, right) {
+    var k = task.getAttribute("data-k");
+    if (k === "set") return !/[а-яa-z]/i.test(value) && digits(value).split("").sort().join("") === right;
+    if (k === "seq") return !/[а-яa-z]/i.test(value) && digits(value) === right;
+    if (k === "word") return right.split("|").some(function (r) { return plainWord(r) === plainWord(value); });
+    return same(value, right);
+  }
+  // первичные баллы: в № 8 и 22 по русскому их два, при одной-двух ошибках — один
+  function points(task, value, right) {
+    if (answerOk(task, value, right)) return task.getAttribute("data-k") === "seq" ? 2 : 1;
+    if (task.getAttribute("data-k") !== "seq") return 0;
+    var d = digits(value); if (d.length !== right.length) return 0;
+    var bad = 0; for (var i = 0; i < d.length; i++) if (d[i] !== right[i]) bad++;
+    return bad <= 2 ? 1 : 0;
+  }
+
   function check(task) {
     var input = task.querySelector(".ans"), out = task.querySelector(".verdict");
     var right = decode(task.getAttribute("data-a"));
     out.className = "verdict";
     if (!right) { out.textContent = "Ответы появятся позже"; out.classList.add("wait"); return; }
     if (!input.value.trim()) { out.textContent = "Введите ответ"; out.classList.add("wait"); return; }
-    var good = same(input.value, right);
+    var kind = task.getAttribute("data-k"), hint = "";
+    if (kind === "seq" && digits(input.value).length !== right.length) hint = "Нужно " + right.length + " цифр, по порядку букв";
+    else if (kind === "set" && !digits(input.value)) hint = "Впишите номера цифрами";
+    else if (kind === "word" && !plainWord(input.value)) hint = "Впишите слово";
+    if (hint) { out.textContent = hint; out.classList.add("wait"); return; }   // не ответ, а опечатка — в статистику не идёт
+    var good = answerOk(task, input.value, right);
     if (good) { out.textContent = "Верно"; out.classList.add("ok"); }
-    else { out.textContent = "Неверно"; out.classList.add("bad"); }
+    else { out.textContent = points(task, input.value, right) ? "Неверно · 1 балл из 2" : "Неверно"; out.classList.add("bad"); }
     // для статистики в личном кабинете (account.js), если пользователь вошёл
     try { task.dispatchEvent(new CustomEvent("mb:check", { bubbles: true, detail: { ok: good, answer: input.value.trim() } })); } catch (e) {}
   }
@@ -346,16 +380,16 @@
     var soon = why === "soon";
     return '<div class="sol-lock">' +
       '<svg class="sol-lock-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>' +
-      '<div><b>' + (soon ? "Решения скоро откроются" : "Решение — после входа") + '</b>' +
+      '<div><b>' + (soon ? "Решения скоро откроются" : SOLT[0] + " — после входа") + '</b>' +
       '<p>' + (soon ? "Пошаговые решения откроются после регистрации. Вход на сайте появится совсем скоро."
-                    : "Войдите, чтобы бесплатно посмотреть пошаговое решение.") + '</p>' +
-      (soon ? "" : '<a class="btn sol-login" href="' + loginHref(task) + '">Войти и открыть решение</a>') +
+                    : (RUS ? "Войдите, чтобы бесплатно посмотреть простое объяснение с разбором каждого варианта." : "Войдите, чтобы бесплатно посмотреть пошаговое решение.")) + '</p>' +
+      (soon ? "" : '<a class="btn sol-login" href="' + loginHref(task) + '">Войти и открыть ' + SOLT[0].toLowerCase() + '</a>') +
       '</div></div>';
   }
   function showBox(box, btn, open) {
     if (open) box.removeAttribute("hidden"); else box.setAttribute("hidden", "");
     btn.setAttribute("aria-expanded", open ? "true" : "false");
-    btn.textContent = open ? "Скрыть решение" : "Решение";
+    btn.textContent = open ? SOLT[1] : SOLT[0];
   }
   // длинные формулы на телефоне: уменьшаем (до 60%), остальное — прокрутка вбок
   function fitMath(box) {
@@ -372,7 +406,7 @@
     if (!SOL_API) { box.innerHTML = lockCard(task, "soon"); showBox(box, btn, true); return; }
     var tk = solToken();
     if (!tk) { box.innerHTML = lockCard(task, "login"); showBox(box, btn, true); return; }
-    box.innerHTML = '<p class="wait sol-wait">Загружаем решение…</p>'; showBox(box, btn, true);
+    box.innerHTML = '<p class="wait sol-wait">' + (RUS ? "Загружаем объяснение…" : "Загружаем решение…") + '</p>'; showBox(box, btn, true);
     var solId = task.dataset.solId || task.id.replace(/^t/, "");
     fetch(SOL_API + "/api/sol?id=" + encodeURIComponent(solId), { cache: "no-store", headers: { Authorization: "Bearer " + tk } })
       .then(function (r) {
@@ -384,7 +418,7 @@
         if (tk !== solToken()) throw "login";
         var html = j && j.sol && j.sol[solId];
         if (!html) { box.innerHTML = '<p class="wait">Решение к этой задаче появится позже.</p>'; return; }
-        box.innerHTML = '<div class="sol-head">Решение</div>' + html;
+        box.innerHTML = '<div class="sol-head">' + SOLT[0] + '</div>' + html;
         box.setAttribute("data-ok", "1");
         box.classList.add("sol-in");
         var page = task.closest("[data-set]");
@@ -450,7 +484,7 @@
     var open = box.hasAttribute("hidden");
     if (open) box.removeAttribute("hidden"); else box.setAttribute("hidden", "");
     btn.setAttribute("aria-expanded", open ? "true" : "false");
-    btn.textContent = open ? "Скрыть решение" : "Решение";
+    btn.textContent = open ? SOLT[1] : SOLT[0];
     if (open && window.MathJax && MathJax.typesetPromise && !box.hasAttribute("data-empty")) MathJax.typesetPromise([box]);
   }
 
@@ -655,15 +689,15 @@
   // label — что написать слева (номер ЕГЭ или порядковый), withSrc — подпись источника над условием
   function taskHtml(n, t, label, withSrc) {
     var tools = (n.part === 1
-      ? '<input class="ans" type="text" inputmode="' + (TOUCH ? "none\" readonly=\"readonly" : "decimal") + '" autocomplete="off" placeholder="Ваш ответ" aria-label="Ответ к заданию ' + n.no + '">' +
+      ? '<input class="ans" type="text" ' + (t.k === "word" ? 'data-w autocapitalize="off" spellcheck="false" ' : "") + 'inputmode="' + (t.k === "word" ? "text" : TOUCH ? "none\" readonly=\"readonly" : "decimal") + '" autocomplete="off" placeholder="' + (t.k === "word" ? "Слово" : t.k ? "Цифры" : "Ваш ответ") + '" aria-label="Ответ к заданию ' + n.no + '">' +
         '<button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>'
-      : '<button class="pill crit-btn" type="button" aria-expanded="false">Оценить</button>') + '<button class="pill sol-btn" type="button" aria-expanded="false">Решение</button>' +
+      : '<button class="pill crit-btn" type="button" aria-expanded="false">Оценить</button>') + '<button class="pill sol-btn" type="button" aria-expanded="false">' + SOLT[0] + '</button>' +
       '<button class="pill draw-btn" type="button" aria-pressed="false">Черновик</button>' +
       '<button class="report" type="button">Нашли ошибку?</button>';
     var own = t.src && t.src !== "fipi";
     var lab = n.lab || n.no;
-    var href = own ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/#t" + esc(t.id);
-    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '"' + (t.a2 ? ' data-a2="' + esc(t.a2) + '"' : "") + ' data-no="' + n.no + '" data-part="' + n.part + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
+    var href = own && !RUS ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/#t" + esc(t.id);
+    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '"' + (t.a2 ? ' data-a2="' + esc(t.a2) + '"' : "") + (t.k ? ' data-k="' + t.k + '"' : "") + ' data-no="' + n.no + '" data-part="' + n.part + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
       '<a class="idx" href="' + href + '" title="' + esc(n.title) + " · " + esc(t.lab || "банк ФИПИ: " + t.id) + '">' + esc(label == null ? lab : label) + '</a>' +
       '<div class="body">' + (withSrc ? '<span class="srcl' + (own ? " own" : "") + '">№ ' + lab + " · " + esc(t.lab || "Банк ФИПИ") + "</span>" : "") +
       t.html + '<div class="tools">' + tools + '</div>' + (n.part === 2 ? '<div class="crit" hidden></div>' : "") + '<div class="sol" hidden>' + (t.sol || "") + '</div></div></article>';
@@ -734,10 +768,11 @@
     list.querySelectorAll(".task").forEach(function (t) {
       var no = +t.getAttribute("data-no"), part = +t.getAttribute("data-part");
       if (part === 1) {
-        p1max += 1;
+        p1max += t.getAttribute("data-k") === "seq" ? 2 : 1;
         var right = decode(t.getAttribute("data-a")), v = (t.querySelector(".ans") || {}).value || "";
         if (v.trim()) p1n += 1;
-        if (right && v.trim() && same(v, right)) p1 += 1; else wrong.push(t.querySelector(".idx").textContent.trim());
+        var pt = right && v.trim() ? points(t, v, right) : 0;
+        p1 += pt; if (pt < (t.getAttribute("data-k") === "seq" ? 2 : 1)) wrong.push(t.querySelector(".idx").textContent.trim());
       } else {
         p2max += CRITMAX[no] || 0;
         var sc = t.getAttribute("data-score");
@@ -745,7 +780,7 @@
       }
     });
     var prim = p1 + (test ? 0 : p2), max = p1max + p2max;
-    return { p1: p1, p1max: p1max, p1n: p1n, p2: p2, p2max: p2max, left: left, wrong: wrong, prim: prim, max: max,
+    return { p1: p1, p1max: p1max, p1n: p1n, p2: p2, p2max: p2max, left: left, wrong: wrong, prim: prim, max: max, n: list.querySelectorAll('.task[data-part="1"]').length,
       test: SCALE[Math.min(prim, SCALE.length - 1)] };
   }
 
@@ -815,7 +850,7 @@
     };
     var vbar = function (n, t) {
       var own = srcOf(t) !== "fipi";
-      return '<div class="vbar"><span class="vlab"><b>№ ' + esc(n.lab || n.no) + "</b> " + esc(n.title) + ' · <span class="' + (own ? "own" : "") + '">' + esc(own ? (t.lab || "Аналоги matbank") : "Банк ФИПИ · " + t.id) + "</span></span>" +
+      return '<div class="vbar"><span class="vlab"><b>№ ' + esc(n.lab || n.no) + "</b> " + esc(n.title) + ' · <span class="' + (own ? "own" : "") + '">' + esc(own || RUS ? (t.lab || "Аналоги matbank") : "Банк ФИПИ · " + t.id) + "</span></span>" +
         '<span class="vbtns"><button type="button" class="pill" data-vrep="' + n.no + '">Другая задача</button>' +
         '<button type="button" class="pill" data-vpick="' + n.no + '" aria-haspopup="dialog">Выбрать самому</button></span></div>';
     };
@@ -899,7 +934,7 @@
         var part = l.slice(shown, shown + 12), frag = document.createElement("div");
         frag.innerHTML = part.map(function (t, i) {
           var own = srcOf(t) !== "fipi", on = t.id === cur;
-          return '<div class="vc' + (on ? " cur" : "") + '"><div class="vc-top"><span class="srcl' + (own ? " own" : "") + '">' + (shown + i + 1) + " · " + esc(own ? (t.lab || "Аналоги matbank") : "Банк ФИПИ · " + t.id) + "</span>" +
+          return '<div class="vc' + (on ? " cur" : "") + '"><div class="vc-top"><span class="srcl' + (own ? " own" : "") + '">' + (shown + i + 1) + " · " + esc(own || RUS ? (t.lab || "Аналоги matbank") : "Банк ФИПИ · " + t.id) + "</span>" +
             (on ? '<span class="vc-cur">В варианте</span>' : '<button type="button" class="pill vc-take" data-take="' + esc(t.id) + '" data-no="' + no + '">Взять в вариант</button>') +
             '</div><div class="vc-body">' + t.html + "</div></div>";
         }).join("");
@@ -977,7 +1012,7 @@
       var keys = [];
       nums.forEach(function (n) {
         var t = byId(n.no, vs.pick[n.no]); if (!t) return;
-        blocks.push('<div class="pdf-t' + ([2, 8, 11].indexOf(+n.no) >= 0 ? " g" : "") + '"><div class="pdf-n">' + esc(n.lab || n.no) + '</div><div class="pdf-b">' + t.html + "</div></div>");
+        blocks.push('<div class="pdf-t' + (!RUS && [2, 8, 11].indexOf(+n.no) >= 0 ? " g" : "") + '"><div class="pdf-n">' + esc(n.lab || n.no) + '</div><div class="pdf-b">' + t.html + "</div></div>");
         var a = decode(t.a || ""); if (a) keys.push([n.lab || n.no, a.split("|")[0]]);
       });
       if (withAns && keys.length) blocks.push('<div class="pdf-k"><b>Ответы</b><table>' + keys.map(function (k) { return "<tr><td>" + esc(k[0]) + "</td><td>" + esc(k[1]) + "</td></tr>"; }).join("") + "</table></div>");
@@ -1033,6 +1068,14 @@
     document.getElementById("vtest").closest("label").title = "По ссылке ученики не увидят ответы и решения. Работу проверяет учитель.";
     document.getElementById("vscore").addEventListener("click", function () {
       var kt = box.classList.contains("vtest-on"), r = scoreVariant(box, kt);
+      if (RUS) {   // краткие ответы № 4–22: только первичные баллы
+        $out.innerHTML = '<div class="vres-big"><div><b>' + r.p1 + "</b><span>из " + r.p1max + " первичных за № 4–22</span></div></div>" +
+          (r.p1n < r.n ? '<p class="vres-note">Без ответа: ' + (r.n - r.p1n) + ".</p>" : "") +
+          (!kt && r.wrong.length && r.p1n ? '<p class="vres-note">Есть ошибки или нет ответа: № ' + r.wrong.join(", ") + ".</p>" : "") +
+          '<p class="vres-note">На экзамене ещё № 1–3, 23–26 и сочинение, всего 50 первичных баллов.</p>';
+        $out.scrollIntoView({ block: "nearest", behavior: scrollMode() });
+        return;
+      }
       var html = '<div class="vres-big"><div><b>' + r.prim + "</b><span>из " + (kt ? r.p1max : r.max) + " первичных</span></div>" +
         (kt ? "" : '<div class="vres-t"><b>' + r.test + "</b><span>тестовых баллов</span></div>") + "</div>";
       html += '<div class="vres-rows"><div class="vres-row"><span>Часть 1</span><b>' + r.p1 + " из " + r.p1max + "</b>" +
@@ -1192,6 +1235,8 @@
       if (i >= 0) { if (sst.src.length > 1) sst.src.splice(i, 1); } else sst.src.push(k);
       drawSS(); run($q.value, false);
     });
+    var other = document.querySelector("a[data-other]");
+    if (other) other.addEventListener("click", function () { var v = $q.value.trim(); other.href = other.getAttribute("href").split("?")[0] + (v ? "?q=" + encodeURIComponent(v) : ""); });
     drawSS();
     var q0 = new URLSearchParams(location.search).get("q") || "";
     $q.value = q0;
@@ -1676,6 +1721,13 @@
       id: "varianty-24-12-2026", d: "2026-12-24", t: "Вариант Ларина № 545 и ЕГКР прошлого года",
       p: ["Ещё две работы с проверкой ответов и решениями с рисунками."],
       url: "/novosti/#varianty-24-12-2026", btn: "Читать новость"
+    });
+  }
+  if (!items.some(function (it) { return it.id === "russkiy-24-12-2026"; })) {
+    items.unshift({
+      id: "russkiy-24-12-2026", d: "2026-12-24", t: "Открыли ЕГЭ по русскому языку",
+      p: ["Задания № 4–22 из демоверсий ФИПИ: проверка ответа, памятки и простые объяснения. Предмет переключается вверху главной."],
+      url: "/rus/", btn: "Открыть русский"
     });
   }
   var KEY = "mb-ntf-seen", MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];

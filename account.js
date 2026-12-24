@@ -6,6 +6,22 @@
   if (!API) return;
   var EXAM = B.getAttribute("data-exam") || "ege";
   var ROOT = B.getAttribute("data-root") || "";
+  var EXN = { ege: "ЕГЭ", oge: "ОГЭ", rus: "Русский язык" };
+  function exn(k) { return EXN[k] || EXN.ege; }
+  // Пока на сервере нет нового предмета, он отвечает статистикой математики. Такую не показываем,
+  // а ответы по этому предмету не отправляем, чтобы ничего не перемешалось.
+  function statsOf(k) {
+    return api("/api/stats?exam=" + k).then(function (s) {
+      if (s.exam === k) { if (k !== "ege") ss("mb-exam-" + k, "1"); return s; }
+      return { exam: k, off: true, per: {}, mistakes: [], days: [], total: { tries: 0, good: 0, solved: 0 } };
+    });
+  }
+  var examReq = {};
+  function examOn(k) {
+    if (k === "ege" || k === "oge" || ss("mb-exam-" + k)) return Promise.resolve(true);
+    if (!examReq[k]) examReq[k] = statsOf(k).then(function (s) { if (s.off) delete examReq[k]; return !s.off; }, function (e) { delete examReq[k]; throw e; });
+    return examReq[k];
+  }
 
   function ls(k, v) {
     try {
@@ -132,12 +148,12 @@
     pop.querySelector(".ap-out").addEventListener("click", function () {
       api("/api/logout", { method: "POST" }).catch(function () {}).then(function () { setUser(null, null); location.reload(); });
     });
-    api("/api/stats?exam=" + exk).then(function (st) {
+    statsOf(exk).then(function (st) {
       var tt = st.total, el = document.getElementById("apStats"); if (!el) return;
       var v = [tt.solved, (tt.tries ? Math.round(100 * tt.good / tt.tries) : 0) + "%", st.mistakes ? st.mistakes.length : 0];
       el.querySelectorAll("b").forEach(function (b, i) { b.textContent = v[i]; });
       var am = document.getElementById("apMist"); if (am && v[2] && !u.plus) am.textContent = v[2];
-      if (u.plus) api("/api/plus/marks?exam=" + exk).then(function (j) {   // у Plus «ошибки» — задачи в работе над ошибками
+      if (u.plus && !st.off) api("/api/plus/marks?exam=" + exk).then(function (j) {   // у Plus «ошибки» — задачи в работе над ошибками
         var n = (j.open || []).length, b3 = el.querySelectorAll("b")[2], am2 = document.getElementById("apMist");
         if (b3) b3.textContent = n; if (am2) am2.textContent = n || "";
       }).catch(function () {});
@@ -156,6 +172,11 @@
   window.addEventListener("resize", closePop);
   window.addEventListener("scroll", function () { if (pop) closePop(); }, { passive: true });
   paintHeader();
+  // из русского в кабинет — сразу на вкладку русского, из математики — на математику
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="kabinet/"]');
+    if (a && EXAM !== "hub" && /\bk-(index|task|train|variant|search|egkr)\b/.test(B.className)) ls("mb-cab-exam", EXAM);
+  }, true);
 
   /* ---------- меню-шторка: блок аккаунта ---------- */
   var dra = document.getElementById("drAcct");
@@ -163,13 +184,13 @@
     var u0 = me(), exk = EXAM === "hub" ? "ege" : EXAM;
     dra.classList.add("in");
     dra.innerHTML = '<div class="dr-user"><span class="cab-ava">' + (u0.avatar ? '<img src="' + esc(u0.avatar) + '" alt="" referrerpolicy="no-referrer">' : esc(initials(u0))) +
-      '</span><div><b>' + esc(u0.name || "Ученик") + '</b><small id="drStat">' + (exk === "oge" ? "ОГЭ" : "ЕГЭ") + ' · загружаю…</small></div></div>' +
+      '</span><div><b>' + esc(u0.name || "Ученик") + '</b><small id="drStat">' + exn(exk) + ' · загружаю…</small></div></div>' +
       '<div class="dr-links"><a href="' + ROOT + 'kabinet/">' + ic("cab") + 'Личный кабинет</a><a href="' + ROOT + (u0.plus ? "kabinet/#cabPlus" : "kabinet/#cabMist") + '">' + ic("mist") + "Работа над ошибками</a>" +
       plusCard(u0, "dr-plus") + "</div>";
     if (u0.plus) dra.classList.add("is-plus");
-    api("/api/stats?exam=" + exk).then(function (s) {
+    statsOf(exk).then(function (s) {
       var tt = s.total, el = document.getElementById("drStat");
-      if (el) el.textContent = (exk === "oge" ? "ОГЭ" : "ЕГЭ") + " · решено " + tt.solved + " · верно " + (tt.tries ? Math.round(100 * tt.good / tt.tries) : 0) + "%" +
+      if (el) el.textContent = exn(exk) + " · решено " + tt.solved + " · верно " + (tt.tries ? Math.round(100 * tt.good / tt.tries) : 0) + "%" +
         (s.mistakes && s.mistakes.length ? " · ошибок " + s.mistakes.length : "");
     }).catch(function () {});
   }
@@ -193,8 +214,10 @@
     if (!no) return;
     var tid = art.id.replace(/^t/, ""), retry = ss("mb-retry") === tid;
     if (retry) ss("mb-retry", null);   // «Решить заново»: засчитывается только первый ответ
-    api("/api/attempt", { method: "POST", body: { exam: EXAM, no: no, task_id: tid, ok: e.detail.ok, retry: retry,
-      answer: e.detail.answer, src: art.getAttribute("data-src") || "fipi" } })
+    examOn(EXAM).then(function (on) {
+      if (!on) throw Error("off");
+      return api("/api/attempt", { method: "POST", body: { exam: EXAM, no: no, task_id: tid, ok: e.detail.ok, retry: retry,
+      answer: e.detail.answer, src: art.getAttribute("data-src") || "fipi" } }); })
       .then(function () {
         if (taskUser !== token()) return;
         recent[tid] = e.detail.ok ? 1 : 0;
@@ -235,7 +258,10 @@
     var b = e.target.closest && e.target.closest(".hard-btn"); if (!b || !marks) return;
     var a = b.closest("article.task"), id = a.id.replace(/^t/, ""), on = b.getAttribute("aria-pressed") !== "true";
     b.disabled = true;
-    api("/api/mark", { method: "POST", body: { exam: EXAM, no: +a.getAttribute("data-no"), task_id: id, src: a.getAttribute("data-src") || "fipi", on: on } })
+    examOn(EXAM).then(function (ok) {
+      if (!ok) throw Error("Отметки по этому предмету ещё подключаются");
+      return api("/api/mark", { method: "POST", body: { exam: EXAM, no: +a.getAttribute("data-no"), task_id: id, src: a.getAttribute("data-src") || "fipi", on: on } });
+    })
       .then(function () {
         var i = marks.marked.indexOf(id);
         if (on && i < 0) { marks.marked.push(id); if (marks.open.indexOf(id) < 0) marks.open.push(id); }
@@ -249,7 +275,7 @@
   var taskList = document.querySelector("#variant, #trList, #sList, #taskList");
   var taskUser = token(), progress, recent = Object.create(null);
   if (taskUser && EXAM !== "hub" && (taskList || document.querySelector("article.task[data-no]"))) {
-    api("/api/plus/marks?exam=" + EXAM).then(function (j) {
+    examOn(EXAM).then(function (on) { return on ? api("/api/plus/marks?exam=" + EXAM) : {}; }).then(function (j) {
       if (!j.plus || token() !== taskUser) return;
       marks = j; hardBtns(document);
     }).catch(function () {});
@@ -257,7 +283,7 @@
 
   function progressForPage(no) {
     if (!progress) {
-      progress = api("/api/solved?exam=" + EXAM + (no ? "&no=" + no : ""))
+      progress = examOn(EXAM).then(function (on) { return on ? api("/api/solved?exam=" + EXAM + (no ? "&no=" + no : "")) : {}; })
         .then(function (j) { return j.solved || {}; })
         .catch(function () { progress = null; return {}; });
     }
@@ -302,7 +328,7 @@
   document.addEventListener("mb:hub", function (ev) {
     if (!token()) return;
     var k = ev.detail.exam;
-    (hubCache[k] ? Promise.resolve(hubCache[k]) : api("/api/stats?exam=" + k).then(function (s) { hubCache[k] = s; return s; }))
+    (hubCache[k] ? Promise.resolve(hubCache[k]) : statsOf(k).then(function (s) { hubCache[k] = s; return s; }))
       .then(function (s) {
         document.querySelectorAll(".hb-n[data-no]").forEach(function (t) {
           var p = s.per[t.getAttribute("data-no")], n = +t.getAttribute("data-n");
@@ -316,7 +342,7 @@
   // главная экзамена: на плитках номеров — сколько уже решено
   var tiles = document.querySelectorAll(".tile[data-no]");
   if (tiles.length && token()) {
-    api("/api/stats?exam=" + EXAM).then(function (s) {
+    statsOf(EXAM).then(function (s) {
       tiles.forEach(function (t) {
         var p = s.per[t.getAttribute("data-no")], n = +t.getAttribute("data-n");
         if (!p || !n) return;
@@ -640,7 +666,7 @@
     api("/api/me").then(function (j) {
       var u = j.user; paintProfile(u);
       var d = new Date(u.since * 1000);
-      document.getElementById("cabSince").textContent = "Вход через " + (PROV[u.provider] || u.provider) +
+      document.getElementById("cabSince").textContent = "Вход " + (PROV[u.provider] || u.provider) +
         " · с " + d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
       ls("mb-user", JSON.stringify(u)); paintHeader();
       loadPlus(u); loadRef();
@@ -733,6 +759,7 @@
       })).then(function (res) { var data = {}; res.forEach(function (x) { data[x[0]] = x[1]; }); return data; });
     };
     var snippet = function (d, fallback) {
+      if (d && d.s) return esc(d.s);   // русский язык: готовая короткая строка вместо длинного условия
       var tmp = document.createElement("div"); tmp.innerHTML = d ? d.html : "";
       tmp.querySelectorAll(".qf, img, script, style, table.data").forEach(function (x) { x.remove(); });
       return tmp.textContent.trim() ? tmp.innerHTML : esc(fallback);
@@ -749,11 +776,14 @@
         return;
       }
       plusBox.innerHTML = '<section class="card cab-sec plus-sec"><p class="wait">Загружаю Plus…</p></section>';
-      Promise.all([api("/api/plus/analysis?exam=" + cur), api("/api/plus/variants"), fetch(ROOT + "data/nums.json").then(function (r) { return r.json(); })])
-        .then(function (r) { renderPlus(r[0], r[1].variants || [], r[2]); })
+      var k = cur, home = ROOT + exams.find(function (x) { return x.key === k; }).home;
+      examOn(k).then(function (on) {
+        return Promise.all([on ? api("/api/plus/analysis?exam=" + k) : { hard: [], weak: [], forecast: null, counts: { hard: 0, open: 0, fixed: 0, marked: 0 } },
+          k === "ege" ? api("/api/plus/variants") : {}, fetch(home + "data/nums.json").then(function (r) { return r.json(); })]);
+      }).then(function (r) { if (k === cur) renderPlus(r[0], r[1].variants || [], r[2], home); })
         .catch(function (e) { plusBox.innerHTML = '<section class="card cab-sec"><p class="bad">' + esc(e.message) + "</p></section>"; });
     };
-    var renderPlus = function (a, vars, nums) {
+    var renderPlus = function (a, vars, nums, home) {
       var byNo = {}; nums.forEach(function (n) { byNo[n.no] = n; });
       var html = '<section class="card cab-sec plus-sec"><h2><span class="plus-chip">Plus</span> Разбор ваших ошибок</h2>';
       if (a.forecast) {
@@ -765,7 +795,7 @@
       if (weak.length) {
         html += '<h3>Слабые номера</h3><div class="plus-weak">' + weak.map(function (p) {
           var n = byNo[p.no] || { lab: p.no, title: "", slug: "zadanie-" + p.no + "/" };
-          return '<a class="pw" href="' + ROOT + n.slug + '"><b>№ ' + esc(n.lab) + "</b><span>" + esc(n.title) + '</span><i class="acc ' + (p.acc >= 80 ? "hi" : p.acc >= 50 ? "mid" : "lo") + '">' + p.acc + "%</i>" +
+          return '<a class="pw" href="' + home + n.slug + '"><b>№ ' + esc(n.lab) + "</b><span>" + esc(n.title) + '</span><i class="acc ' + (p.acc >= 80 ? "hi" : p.acc >= 50 ? "mid" : "lo") + '">' + p.acc + "%</i>" +
             '<small>' + p.hard + " " + (p.hard % 10 === 1 && p.hard % 100 !== 11 ? "трудная задача" : "трудных задач") + (p.open ? ", не исправлено " + p.open : "") + "</small></a>";
         }).join("") + "</div>";
       }
@@ -784,6 +814,7 @@
         (openL.length ? '<div id="plusHard"></div>' : '<p class="plus-clear">Всё исправлено — в работе ничего нет.</p>') +
         (fixedL.length ? '<details class="plus-fixed"><summary>Исправлено · ' + fixedL.length + '</summary><div id="plusFixed"></div></details>' : "") + "</section>";
       var vb = document.getElementById("cvVars"), pv = document.getElementById("paneVars");
+      if (vb && !vars.length) { vb.hidden = true; if (vb.classList.contains("on")) showView("over"); }
       if (vars.length && vb && pv) {
         vb.hidden = false;
         pv.innerHTML = '<section class="card cab-sec plus-sec"><h2><span class="plus-chip">Plus</span> Авторские варианты matbank</h2>' +
@@ -793,11 +824,11 @@
       }
       var draw = function (box, list) {
         if (!box || !list.length) return;
-        taskData(ROOT, list).then(function (data) {
+        taskData(home, list).then(function (data) {
           listUI(box, list.slice(0, 300).map(function (t) {
             var n = byNo[t.no] || { lab: t.no, slug: "zadanie-" + t.no + "/", an: "" };
-            var own = t.src && t.src !== "fipi", href = ROOT + (own && n.an ? n.an : n.slug) + "#t" + t.id;
-            var egkr = archiveTask(t, ROOT);
+            var own = t.src && t.src !== "fipi", href = home + (own && n.an ? n.an : n.slug) + "#t" + t.id;
+            var egkr = archiveTask(t, home);
           if (egkr) href = egkr.href; else href = esc(href);
           var snip = egkr ? egkr.label : snippet((data[t.no] || {})[t.id], (own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.id);
             var why = t.tries ? "попыток " + t.tries + ", неверных " + t.wrong + (t.answers.length ? " · ваши ответы: " + esc(t.answers.join(", ")) : "") : "ещё не решали";
@@ -821,14 +852,16 @@
     tabs.addEventListener("click", function (e) {
       var a = e.target.closest("a[data-exam]"); if (!a) return; e.preventDefault();
       cur = a.getAttribute("data-exam"); ls("mb-cab-exam", cur); drawTabs(); load();
+      if (me()) loadPlus(me());
     });
 
     var load = function () {
       var ex = exams.find(function (x) { return x.key === cur; });
       var home = ROOT + ex.home;
       body.innerHTML = '<section class="card cab-empty"><p class="wait">Загружаю статистику…</p></section>';
-      Promise.all([api("/api/stats?exam=" + cur), fetch(home + "data/nums.json").then(function (r) { return r.json(); })])
-        .then(function (res) { render(res[0], res[1], home); })
+      var k = cur;
+      Promise.all([statsOf(k), fetch(home + "data/nums.json").then(function (r) { return r.json(); })])
+        .then(function (res) { if (k === cur) render(res[0], res[1], home); })
         .catch(function (err) { body.innerHTML = '<section class="card cab-empty"><p class="bad">' + esc(err.message || "Не удалось загрузить статистику") + "</p></section>"; });
     };
 
@@ -846,7 +879,8 @@
       }).join("") + "</section>";
 
       if (!t.tries) {
-        html += '<section class="card cab-empty"><h2>Пока пусто</h2><p>Решайте задачи на страницах номеров или в «Тренировке» и нажимайте «Проверить» — результаты появятся здесь.</p>' +
+        if (s.off) html = '<section class="card cab-empty"><h2>Скоро заработает</h2><p>Статистика по этому предмету подключается. Задания уже можно решать, ответы начнут сохраняться чуть позже.</p><a class="btn red" href="' + home + '">Открыть задания</a></section>';
+        else html += '<section class="card cab-empty"><h2>Пока пусто</h2><p>Решайте задачи на страницах номеров или в «Тренировке» и нажимайте «Проверить» — результаты появятся здесь.</p>' +
           '<a class="btn red" href="' + home + 'trenirovka/">Перейти к тренировке</a></section>';
         body.innerHTML = html;
         document.getElementById("paneNums").innerHTML = '<section class="card cab-empty"><h2>Пока пусто</h2><p>Здесь появится точность по каждому номеру, когда вы решите первые задачи.</p></section>';
@@ -927,7 +961,8 @@
     document.getElementById("cabReset").onclick = function () {
       var ex = exams.find(function (x) { return x.key === cur; });
       if (!confirm("Очистить всю статистику по разделу «" + ex.name + "»? Это нельзя отменить.")) return;
-      api("/api/reset", { method: "POST", body: { exam: cur } }).then(load).catch(function (e) { alert(e.message); });
+      var k = cur;
+      examOn(k).then(function (on) { if (!on) throw Error("Статистика по этому предмету ещё не подключена"); return api("/api/reset", { method: "POST", body: { exam: k } }); }).then(load).catch(function (e) { alert(e.message); });
     };
     document.getElementById("cabDelete").onclick = function () {
       if (!confirm("Удалить аккаунт и всю статистику без возможности восстановления?")) return;
