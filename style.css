@@ -2138,3 +2138,5 @@ a.pill.to-text { text-decoration: none; font-weight: 500; }
 html[data-theme="dark"] .ru-ex .y .rn, html[data-theme="dark"] .ru-ex .s .rn { color: #0e1013; }
 @media (max-width: 720px) { .ru-m { grid-template-columns: 1fr; } .ru-memo { padding: 18px; } .ru-o > li { padding-left: 26px; } .task[data-k="word"] .ans { width: 180px; } }
 @media print { .ru-memo { display: none; } }
+.vfmt-row { align-items: center; margin-bottom: 16px; } .vans2 { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; margin-left: 6px; } .vans2 input { width: 18px; height: 18px; accent-color: var(--red, #e3000f); }
+@media (max-width: 560px) { .vans2 { margin: 4px 0 0; width: 100%; } .page-head .tabs { display: flex; width: 100%; box-sizing: border-box; } .page-head .tabs a { flex: 1 1 auto; justify-content: center; text-align: center; padding: 6px 6px; font-size: 13px; line-height: 1.2; white-space: normal; } }

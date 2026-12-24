@@ -710,7 +710,7 @@
       '<button class="report" type="button">Нашли ошибку?</button>';
     var own = t.src && t.src !== "fipi";
     var lab = n.lab || n.no;
-    var href = own && !RUS ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/#t" + esc(t.id);
+    var href = own && !RUS ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/" + (RUS && n.no > 3 && n.no < 23 ? (t.old ? "prezhniy-format/" : own ? "analogi/" : "") : "") + "#t" + esc(t.id);
     return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '"' + (t.a2 ? ' data-a2="' + esc(t.a2) + '"' : "") + (t.k ? ' data-k="' + t.k + '"' : "") + (t.o ? ' data-open="' + esc(t.o) + '"' : "") + ' data-no="' + n.no + '" data-part="' + n.part + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
       '<a class="idx" href="' + href + '" title="' + esc(n.title) + " · " + esc(t.lab || "банк ФИПИ: " + t.id) + '">' + esc(label == null ? lab : label) + '</a>' +
       '<div class="body">' + (withSrc ? '<span class="srcl' + (own ? " own" : "") + '">№ ' + lab + " · " + esc(t.lab || "Банк ФИПИ") + "</span>" : "") +
@@ -864,14 +864,22 @@
       }).catch(function () {});
     })).then(function () { return imagesReady(root); });
   }
+  var KIMV = "20261224-rus4";
   var SAFARI = /^((?!chrome|android|crios|fxios|yabrowser).)*safari/i.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+  // ссылка на задание с другой вкладки номера: находим его в данных и открываем нужную вкладку
+  if (RUS && /^#t\w+$/.test(location.hash) && /\/zadanie-\d+\/$/.test(location.pathname) && !document.getElementById(location.hash.slice(1))) {
+    fetch("../data/" + location.pathname.match(/zadanie-(\d+)/)[1] + ".json").then(function (r) { return r.json(); }).then(function (l) {
+      var t = l.filter(function (x) { return "#t" + x.id === location.hash; })[0]; if (t) location.replace((t.old ? "prezhniy-format/" : "analogi/") + location.hash);
+    }).catch(function () {});
+  }
 
   /* ---------- вариант: источник задач, замена и ручной выбор, ссылка ---------- */
   var box = document.getElementById("variant");
   if (box) {
     var nums = JSON.parse(box.getAttribute("data-nums"));
     var VSRC = JSON.parse(document.getElementById("vform").getAttribute("data-src"));
-    var vs = { src: VSRC.map(function (x) { return x.key; }), pick: {} };   // pick: номер → id выбранной задачи
+    var vs = { src: ["fipi"], pick: {} };   // pick: номер → id выбранной задачи
     try { var sv = JSON.parse(store(EXKEY + "vsrc") || "null"); if (sv && sv.length) vs.src = sv.filter(function (k) { return VSRC.some(function (x) { return x.key === k; }); }); } catch (e) {}
     if (!vs.src.length) vs.src = ["fipi"];
     var lists = {};
@@ -887,7 +895,8 @@
     var redraw = function (no) { (align(no) || [no]).forEach(function (k) { renderSlot(k); }); };
     var pool = function (no, all) {
       var l = lists[no] || [], f = l.filter(function (t) { return vs.src.indexOf(srcOf(t)) >= 0; });
-      if (!all && grpOf(no)) f = ownText(f);
+      if (!all && grpOf(no)) f = ownText(l);   // в вариант идут только задания, у которых текст есть на сайте
+      if (!all) f = f.filter(function (t) { return !t.old; });   // прежний формат ЕГЭ в вариант сам не попадает
       return f.length ? f : l;
     };
     var byId = function (no, id) { return (lists[no] || []).filter(function (t) { return t.id === id; })[0]; };
@@ -1047,74 +1056,62 @@
       $code.innerHTML = "Код варианта: <b>" + vcode() + "</b> · " + (vs.test ? "по ссылке ученики не смогут проверять ответы" : "по ссылке ученики смогут проверять ответы");
     });
     document.getElementById("vshare").addEventListener("click", share);
-    // скачать вариант готовым PDF-файлом: каждая задача — картинкой, задачи не разрываются между страницами
+    // вариант листами «как на экзамене» (kim.js): страницы собираются заранее, задания не рвутся
     var loadScript = function (src) {
       return new Promise(function (ok, fail) { var sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = fail; document.head.appendChild(sc); });
     };
     var ROOT = document.body.getAttribute("data-root") || "../";
-    var downloading = false;
-    var download = function () {
-      if (downloading) return; downloading = true;
-      var btn = document.getElementById("vdl"), label = btn.textContent, c = vcode();
-      btn.disabled = true; btn.textContent = "Готовлю PDF…";
-      var done = function (msg) { btn.disabled = false; btn.textContent = label; downloading = false; if (msg) $code.innerHTML = "Код варианта: <b>" + c + "</b> · " + msg; };
-      var need = [];
-      if (!window.htmlToImage) need.push(loadScript(ROOT + "vendor/html-to-image.js"));
-      if (!window.PDFLib) need.push(loadScript(ROOT + "vendor/pdf-lib.min.js"));
-      var withAns = document.getElementById("vanswers").checked && !vs.locked;
-      var wrap = document.createElement("div"); wrap.className = "pdfw";
-      var head = document.querySelector(".print-head"), title = (head ? head.textContent : "").replace(/\s+/g, " ").trim();
-      var blocks = ['<div class="pdf-h"><b>Вариант ' + esc(c) + "</b><span>" + esc(title.replace(/^Вариант\s+\S+\s*·\s*/, "")) + "</span></div>"];
-      var keys = [];
+    var $fmt = document.getElementById("vfmt"), $line = document.getElementById("vline"), busyPdf = false;
+    var land = store("vfmt") === "l";
+    var drawFmt = function () { [].forEach.call($fmt.children, function (b) { var on = (b.getAttribute("data-fmt") === "l") === land; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
+    drawFmt(); $line.checked = store("vline") !== "0";
+    $fmt.addEventListener("click", function (e) { var b = e.target.closest("[data-fmt]"); if (!b) return; land = b.getAttribute("data-fmt") === "l"; store("vfmt", land ? "l" : "p"); drawFmt(); });
+    $line.addEventListener("change", function () { store("vline", $line.checked ? "1" : "0"); });
+    var sheetsOf = function () {
+      var keys = [], items = [];
       nums.forEach(function (n) {
         var t = byId(n.no, vs.pick[n.no]); if (!t) return;
-        if (t.text && n.no === grpOf(n.no)[0]) blocks.push('<div class="pdf-t"><div class="pdf-n"></div><div class="pdf-b ru-txt"><p><b>Текст к заданиям ' + n.no + "–" + (n.no === 1 ? 3 : 27) + "</b></p>" + t.text.html + "</div></div>");
-        blocks.push('<div class="pdf-t' + (!RUS && [2, 8, 11].indexOf(+n.no) >= 0 ? " g" : "") + '"><div class="pdf-n">' + esc(n.lab || n.no) + '</div><div class="pdf-b">' + t.html + "</div></div>");
+        items.push({ n: n, t: t });
         var a = decode(t.a || ""); if (a) keys.push([n.lab || n.no, a.split("|")[0]]);
       });
-      if (withAns && keys.length) blocks.push('<div class="pdf-k"><b>Ответы</b><table>' + keys.map(function (k) { return "<tr><td>" + esc(k[0]) + "</td><td>" + esc(k[1]) + "</td></tr>"; }).join("") + "</table></div>");
-      wrap.innerHTML = blocks.join("");
-      document.body.appendChild(wrap);
-      Promise.all(need).then(function () {
-        return window.MathJax && MathJax.typesetPromise ? MathJax.typesetPromise([wrap]).catch(function () {}) : null;
-      }).then(function () {
-        return inlineImages(wrap);
-      }).then(function () {
-        var parts = [].slice.call(wrap.children), shots = [];
+      return mbKim({ code: vcode(), rus: RUS, items: items, land: land, line: $line.checked, keys: document.getElementById("vanswers").checked && !vs.locked ? keys : null,
+        typeset: function (w) { return window.MathJax && MathJax.typesetPromise ? MathJax.typesetPromise([w]).catch(function () {}) : 0; }, images: inlineImages });
+    };
+    var withBusy = function (id, text, libs, job) {
+      if (busyPdf) return; busyPdf = true;
+      var btn = document.getElementById(id), label = btn.textContent, c = vcode();
+      btn.disabled = true; btn.textContent = text;
+      var done = function (msg) { btn.disabled = false; btn.textContent = label; busyPdf = false; if (msg) $code.innerHTML = "Код варианта: <b>" + c + "</b> · " + msg; };
+      var need = window.mbKim ? [] : [loadScript(ROOT + "kim.js?v=" + KIMV)];
+      libs.forEach(function (l) { if (!window[l[0]]) need.push(loadScript(ROOT + "vendor/" + l[1])); });
+      Promise.all(need).then(sheetsOf).then(function (r) { return job(r, c); }).then(done, function () { document.querySelectorAll(".kimw").forEach(function (w) { w.remove(); }); done("не получилось, попробуйте ещё раз"); });
+    };
+    var download = function () {
+      withBusy("vdl", "Готовлю PDF…", [["htmlToImage", "html-to-image.js"], ["PDFLib", "pdf-lib.min.js"]], function (r, c) {
         // iPhone не любит огромные холсты — там чуть меньше разрешение
-        var opt = { pixelRatio: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 2 : 2.4, quality: 0.9, backgroundColor: "#ffffff", cacheBust: false };
-        return parts.reduce(function (p, el) {
+        var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), opt = { pixelRatio: ios ? 1.9 : 2.5, quality: 0.92, backgroundColor: "#ffffff", cacheBust: false, skipFonts: false }, shots = [];
+        mbKimFreeze(r.wrap);
+        return r.sheets.reduce(function (p, el) {
           return p.then(function () {
             // Safari при первой отрисовке пропускает картинки внутри SVG — рисуем дважды, берём второй снимок
             var first = SAFARI && el.querySelector("img") ? htmlToImage.toJpeg(el, opt).catch(function () {}) : Promise.resolve();
-            return first.then(function () { return htmlToImage.toJpeg(el, opt); }).then(function (u) { shots.push([u, el.offsetWidth, el.offsetHeight]); });
+            return first.then(function () { return htmlToImage.toJpeg(el, opt); }).then(function (u) { shots.push(u); });
           });
-        }, Promise.resolve()).then(function () { return shots; });
-      }).then(function (shots) {
-        var PDF = PDFLib, W = 595.28, H = 841.89, M = 34, CW = W - 2 * M;
-        return PDF.PDFDocument.create().then(function (doc) {
-          var page = doc.addPage([W, H]), y = H - M;
-          return shots.reduce(function (p, s) {
-            return p.then(function () {
-              return doc.embedJpg(s[0]).then(function (img) {
-                var k = CW / s[1], h = s[2] * k;
-                if (y - h < M && y < H - M - 1) { page = doc.addPage([W, H]); y = H - M; }
-                page.drawImage(img, { x: M, y: y - h, width: CW, height: h });
-                y -= h + 4;
-              });
+        }, Promise.resolve()).then(function () {
+          return PDFLib.PDFDocument.create().then(function (doc) {
+            var W = land ? 841.89 : 595.28, H = land ? 595.28 : 841.89;
+            return shots.reduce(function (p, u) { return p.then(function () { return doc.embedJpg(u); }).then(function (img) { doc.addPage([W, H]).drawImage(img, { x: 0, y: 0, width: W, height: H }); }); }, Promise.resolve()).then(function () {
+              doc.setTitle("Тренировочный вариант " + c + " — matbank.ru"); doc.setCreator("matbank.ru"); return doc.save();
             });
-          }, Promise.resolve()).then(function () {
-            doc.setTitle("Вариант " + c + " — matbank.ru"); doc.setCreator("matbank.ru");
-            return doc.save();
           });
+        }).then(function (bytes) {
+          var url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+          var a = document.createElement("a"); a.href = url; a.download = "matbank-" + (RUS ? "russkiy-" : "") + "variant-" + c + (land ? "-albom" : "") + ".pdf";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          r.wrap.remove(); return "PDF скачан, страниц: " + r.pages;
         });
-      }).then(function (bytes) {
-        var url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-        var a = document.createElement("a"); a.href = url; a.download = "matbank-variant-" + c + ".pdf";
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        wrap.remove(); done("PDF скачан");
-      }).catch(function () { wrap.remove(); done("не получилось — попробуйте «Распечатать» → «Сохранить как PDF»"); });
+      });
     };
     document.getElementById("vdl").addEventListener("click", download);
     // итог варианта: первичные и тестовые баллы
@@ -1148,7 +1145,7 @@
       $out.scrollIntoView({ block: "nearest", behavior: scrollMode() });
     });
     document.getElementById("vprint").addEventListener("click", function () {
-      printWithKeys(box, document.getElementById("vkeys"), document.getElementById("vanswers").checked);
+      withBusy("vprint", "Готовлю…", [], function (r) { mbKimPrint(r, land); return ""; });
     });
     var loadingVariant = function (busy) {
       document.querySelectorAll("#vform button, #vform input, #vscore").forEach(function (b) { b.disabled = busy; });
@@ -1362,7 +1359,7 @@
     var run = function (all) {
       if (!st.src.length) { $avail.textContent = "Выберите хотя бы один источник"; return; }
       var id = ++trainingId, no = st.no, count = st.count, sources = st.src.slice();
-      var pick = function (list) { return list.filter(function (t) { return sources.indexOf(t.src || "fipi") >= 0; }); };
+      var pick = function (list) { return list.filter(function (t) { return sources.indexOf(t.src || "fipi") >= 0 && !t.old; }); };
       var srcNames = function () { return SRC.filter(function (s) { return sources.indexOf(s.key) >= 0; }).map(function (s) { return s.name; }).join(", "); };
       var fail = function () {
         if (id === trainingId) $list.innerHTML = '<p class="wait" style="padding:24px 0">Не удалось загрузить задания. Обновите страницу.</p>';
