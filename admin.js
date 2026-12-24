@@ -628,12 +628,12 @@
     var box = p.querySelector("#hardL"), part = hl.slice(0, T.shown);
     if (!part.length) return;
     function archiveLink(t) {
-      var m = /^v(54[34]|95[1-7])-(20|1[0-9]|[1-9])$/.exec(t.task_id);
+      var m = /^v(5[4-9][0-9]|95[1-7]|2512)-(20|1[0-9]|[1-9])$/.exec(t.task_id);
       if (!m || t.exam === "oge") return null;
       var l = m[1][0] === "5";
       if (!l && m[2] === "20") return null;
       return { href: ROOT + (l ? "larin/" : "egkr/") + "#t" + t.task_id, no: m[2],
-        label: (l ? "Ларин" : "ЕГКР") + " · Вариант " + m[1] + " · Задание " + m[2] };
+        label: (l ? "Ларин · Вариант " + m[1] : m[1] === "2512" ? "ЕГКР · декабрь 2025" : "ЕГКР · Вариант " + m[1]) + " · Задание " + m[2] };
     }
     // Ссылки и числа доступны сразу. Условия подтягиваются при приближении к списку.
     var rows = part.map(function (t, i) {

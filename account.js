@@ -719,11 +719,11 @@
       paint();
     };
     function archiveTask(item, base) {
-      var l = /^v(54[34])-(20|1[0-9]|[1-9])$/.exec(item.id);
+      var l = /^v(5[4-9][0-9])-(20|1[0-9]|[1-9])$/.exec(item.id);
       if (l) return { href: base + "larin/#t" + item.id, number: l[2], label: "Ларин · Вариант " + l[1] + " · Задание " + l[2] };
-      var m = /^v(95[1-7])-(1[0-9]|[1-9])$/.exec(item.id);
+      var m = /^v(95[1-7]|2512)-(1[0-9]|[1-9])$/.exec(item.id);
       if (!m) return null;
-      return { href: base + "egkr/#t" + item.id, label: "ЕГКР 15 декабря · Вариант " + m[1] + " · Задание " + m[2] };
+      return { href: base + "egkr/#t" + item.id, label: (m[1] === "2512" ? "ЕГКР 16 декабря 2025" : "ЕГКР 15 декабря · Вариант " + m[1]) + " · Задание " + m[2] };
     }
     var taskData = function (base, list) {
       var need = {}; list.forEach(function (t) { if (!archiveTask(t, base)) need[t.no] = 1; });

@@ -1671,6 +1671,13 @@
       url: "/novosti/#larin-543-544", btn: "Читать новость"
     });
   }
+  if (!items.some(function (it) { return it.id === "varianty-24-12-2026"; })) {
+    items.unshift({
+      id: "varianty-24-12-2026", d: "2026-12-24", t: "Вариант Ларина № 545 и ЕГКР прошлого года",
+      p: ["Ещё две работы с проверкой ответов и решениями с рисунками."],
+      url: "/novosti/#varianty-24-12-2026", btn: "Читать новость"
+    });
+  }
   var KEY = "mb-ntf-seen", MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   var raw = ls(KEY), seen = {};

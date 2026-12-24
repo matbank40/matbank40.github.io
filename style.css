@@ -2065,3 +2065,19 @@ a.cab-tile span:after { content: " →"; }
 .pp-th-demo .sc-cap p { font-size: 15.5px; }
 @media (max-width: 900px) { .pp-th { grid-template-columns: 1fr; padding: 28px 20px; gap: 20px; } .pp-th-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .pp-th-txt { display: contents; } .pp-th h2 { order: 1; margin: 0; } .pp-th-txt > p:first-of-type { order: 2; margin: 0; } .pp-th-demo { order: 3; } .pp-th-nums { order: 4; margin: 0; } .pp-th .pp-note { order: 5; margin: 0; } }
+
+/* ---------- главная: готовые варианты и банк ФИПИ ---------- */
+.vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vtile { text-decoration: none; color: inherit; min-height: 0; }
+.vtile .name { font-size: 24px; }
+.vtile .open { color: var(--link); font-weight: 600; }
+@media (hover: hover) { .vtile:hover .open { text-decoration: underline; } }
+.bank-h { margin: 52px 4px -14px; padding-top: 30px; border-top: 1px solid var(--line); }
+.bank-h h2 { margin: 0; font-size: clamp(28px, 3.6vw, 38px); letter-spacing: -.03em; }
+.bank-h p { margin: 6px 0 0; color: var(--mute); font-size: 17px; }
+@media screen and (max-width: 720px) {
+  .k-index .vgrid { grid-template-columns: 1fr; }
+  .k-index .vtile { min-height: 0; padding: 18px 16px; }
+  .vtile .name { font-size: 21px; }
+  .bank-h { margin-top: 38px; padding-top: 24px; }
+}
