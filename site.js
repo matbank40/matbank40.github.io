@@ -339,6 +339,7 @@
     var k = task.getAttribute("data-k");
     if (k === "set") return !/[а-яa-z]/i.test(value) && digits(value).split("").sort().join("") === right;
     if (k === "seq") return !/[а-яa-z]/i.test(value) && digits(value) === right;
+    if (k === "num") return !/[а-яa-z]/i.test(value) && right.split("|").indexOf(digits(value)) >= 0;
     if (k === "word") return right.split("|").some(function (r) { return plainWord(r) === plainWord(value); });
     return same(value, right);
   }
@@ -359,7 +360,7 @@
     if (!input.value.trim()) { out.textContent = "Введите ответ"; out.classList.add("wait"); return; }
     var kind = task.getAttribute("data-k"), hint = "";
     if (kind === "seq" && digits(input.value).length !== right.length) hint = "Нужно " + right.length + " цифр, по порядку букв";
-    else if (kind === "set" && !digits(input.value)) hint = "Впишите номера цифрами";
+    else if ((kind === "set" || kind === "num") && !digits(input.value)) hint = "Впишите номера цифрами";
     else if (kind === "word" && !plainWord(input.value)) hint = "Впишите слово";
     if (hint) { out.textContent = hint; out.classList.add("wait"); return; }   // не ответ, а опечатка — в статистику не идёт
     var good = answerOk(task, input.value, right);
@@ -389,7 +390,8 @@
   function showBox(box, btn, open) {
     if (open) box.removeAttribute("hidden"); else box.setAttribute("hidden", "");
     btn.setAttribute("aria-expanded", open ? "true" : "false");
-    btn.textContent = open ? SOLT[1] : SOLT[0];
+    var nm = btn.closest(".task").getAttribute("data-open");
+    btn.textContent = nm ? (open ? "Скрыть пример" : nm) : open ? SOLT[1] : SOLT[0];
   }
   // длинные формулы на телефоне: уменьшаем (до 60%), остальное — прокрутка вбок
   function fitMath(box) {
@@ -418,7 +420,7 @@
         if (tk !== solToken()) throw "login";
         var html = j && j.sol && j.sol[solId];
         if (!html) { box.innerHTML = '<p class="wait">Решение к этой задаче появится позже.</p>'; return; }
-        box.innerHTML = '<div class="sol-head">' + SOLT[0] + '</div>' + html;
+        box.innerHTML = '<div class="sol-head">' + (task.getAttribute("data-open") || SOLT[0]) + '</div>' + html;
         box.setAttribute("data-ok", "1");
         box.classList.add("sol-in");
         var page = task.closest("[data-set]");
@@ -663,6 +665,14 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") z.classList.remove("on"); });
   }
 
+  /* ---------- русский язык: общий текст к № 1–3 и 23–26 ---------- */
+  var GRP = RUS ? [[1, 2, 3], [23, 24, 25, 26, 27]] : [];
+  function grpOf(no) { return GRP.filter(function (g) { return g.indexOf(+no) >= 0; })[0]; }
+  function srcText(t, open) {
+    return t.text ? '<details class="ru-src"' + (open ? " open" : "") + '><summary>' + (t.text.own ? "Текст «" + t.text.title + "»" : "Текст: " + t.text.title) + '</summary><div class="ru-txt">' + t.text.html + "</div></details>" : "";
+  }
+  function ownText(l) { var w = l.filter(function (t) { return t.text && t.text.own; }); return w.length ? w : l; }   // текст прямо на странице удобнее ссылки на архив
+
   /* ---------- общее для «Варианта» и «Тренировки» ---------- */
   var cache = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -676,6 +686,10 @@
       return r.json();
     }).then(function (d) {
       if (!Array.isArray(d)) throw Error("Неверный формат списка");
+      if (RUS && grpOf(no)) return load("texts").then(function (tx) {
+        d.forEach(function (t) { t.text = tx.filter(function (x) { return x.x === t.x; })[0]; });
+        cache[no] = d; return d;
+      });
       cache[no] = d;
       return d;
     }).finally(function () { delete pendingData[no]; });
@@ -689,18 +703,18 @@
   // label — что написать слева (номер ЕГЭ или порядковый), withSrc — подпись источника над условием
   function taskHtml(n, t, label, withSrc) {
     var tools = (n.part === 1
-      ? '<input class="ans" type="text" ' + (t.k === "word" ? 'data-w autocapitalize="off" spellcheck="false" ' : "") + 'inputmode="' + (t.k === "word" ? "text" : TOUCH ? "none\" readonly=\"readonly" : "decimal") + '" autocomplete="off" placeholder="' + (t.k === "word" ? "Слово" : t.k ? "Цифры" : "Ваш ответ") + '" aria-label="Ответ к заданию ' + n.no + '">' +
+      ? '<input class="ans" type="text" ' + (t.k === "word" ? 'data-w autocapitalize="off" spellcheck="false" ' : "") + 'inputmode="' + (t.k === "word" ? "text" : TOUCH ? "none\" readonly=\"readonly" : "decimal") + '" autocomplete="off" placeholder="' + (t.k === "word" ? "Слово" : t.k === "num" ? "Номер" : t.k ? "Цифры" : "Ваш ответ") + '" aria-label="Ответ к заданию ' + n.no + '">' +
         '<button class="pill check" type="button">Проверить</button><span class="verdict" aria-live="polite"></span>'
-      : '<button class="pill crit-btn" type="button" aria-expanded="false">Оценить</button>') + '<button class="pill sol-btn" type="button" aria-expanded="false">' + SOLT[0] + '</button>' +
+      : '<button class="pill crit-btn" type="button" aria-expanded="false">Оценить</button>') + '<button class="pill sol-btn" type="button" aria-expanded="false">' + (t.o || SOLT[0]) + '</button>' +
       '<button class="pill draw-btn" type="button" aria-pressed="false">Черновик</button>' +
       '<button class="report" type="button">Нашли ошибку?</button>';
     var own = t.src && t.src !== "fipi";
     var lab = n.lab || n.no;
     var href = own && !RUS ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/#t" + esc(t.id);
-    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '"' + (t.a2 ? ' data-a2="' + esc(t.a2) + '"' : "") + (t.k ? ' data-k="' + t.k + '"' : "") + ' data-no="' + n.no + '" data-part="' + n.part + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
+    return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '"' + (t.a2 ? ' data-a2="' + esc(t.a2) + '"' : "") + (t.k ? ' data-k="' + t.k + '"' : "") + (t.o ? ' data-open="' + esc(t.o) + '"' : "") + ' data-no="' + n.no + '" data-part="' + n.part + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
       '<a class="idx" href="' + href + '" title="' + esc(n.title) + " · " + esc(t.lab || "банк ФИПИ: " + t.id) + '">' + esc(label == null ? lab : label) + '</a>' +
       '<div class="body">' + (withSrc ? '<span class="srcl' + (own ? " own" : "") + '">№ ' + lab + " · " + esc(t.lab || "Банк ФИПИ") + "</span>" : "") +
-      t.html + '<div class="tools">' + tools + '</div>' + (n.part === 2 ? '<div class="crit" hidden></div>' : "") + '<div class="sol" hidden>' + (t.sol || "") + '</div></div></article>';
+      (t.text ? srcText(t, !box && !tr ? false : box || label === n.no ? n.no === grpOf(n.no)[0] : true) : "") + t.html + '<div class="tools">' + tools + '</div>' + (n.part === 2 ? '<div class="crit" hidden></div>' : "") + '<div class="sol" hidden>' + (t.sol || "") + '</div></div></article>';
   }
   function typeset(el) {
     var nodes = Array.isArray(el) ? el : [el];
@@ -730,8 +744,42 @@
          [2, "Обоснованно получены верные ответы в пунктах а) и б) ИЛИ обоснованно получен верный ответ в пункте в)."],
          [1, "Обоснованно получен верный ответ хотя бы в одном из пунктов а) или б)."]]
   };
-  var CRITMAX = { 13: 2, 14: 3, 15: 2, 16: 2, 17: 3, 18: 4, 19: 4 };
-  function balls(k) { return k + (k === 1 ? " балл" : k >= 2 && k <= 4 ? " балла" : " баллов"); }
+  var CRITMAX = { 13: 2, 14: 3, 15: 2, 16: 2, 17: 3, 18: 4, 19: 4, 27: 22 };
+  function balls(k) { var a = k % 10, b = k % 100; return k + (a === 1 && b !== 11 ? " балл" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? " балла" : " баллов"); }
+  // сочинение по русскому: К1–К10, баллы ученик ставит себе сам
+  var ERR = ["ошибок нет", "одна-две ошибки", "три-четыре ошибки", "пять ошибок и больше"];
+  var ESSAY = [
+    ["К1. Позиция автора", ["названа верно", "не названа или понята неверно"]],
+    ["К2. Комментарий к тексту", ["два примера с пояснениями, связь между ними названа и пояснена", "два примера с пояснениями, но связи нет или она не пояснена", "один пример с пояснением", "примеров нет, они без пояснений или это просто пересказ"]],
+    ["К3. Своё отношение", ["есть мнение, обоснование и пример-аргумент", "есть мнение и обоснование без примера или только пример", "только «согласен» или «не согласен» либо ничего"]],
+    ["К4. Факты", ["ошибок нет", "есть хотя бы одна ошибка"]],
+    ["К5. Логика", ["ошибок нет", "одна-две ошибки", "три ошибки и больше"]],
+    ["К6. Этика", ["ошибок нет", "есть нарушение"]],
+    ["К7. Орфография", ERR], ["К8. Пунктуация", ERR], ["К9. Грамматика", ERR], ["К10. Речь", ERR]];
+  function essayPanel(task) {
+    var box = task.querySelector(".crit"), id = "k" + task.id + Math.random().toString(36).slice(2, 6);
+    box.innerHTML = '<div class="crit-head">Оценка по критериям ФИПИ</div><p class="crit-tip">Перечитайте сочинение и честно выберите балл по каждому критерию. Меньше 150 слов — ноль за всю работу.</p>' +
+      ESSAY.map(function (k, i) {
+        return '<fieldset class="cr-k"><legend>' + k[0] + "</legend><div>" + k[1].map(function (t, n) {
+          var v = k[1].length - 1 - n; return '<label><input type="radio" name="' + id + i + '" value="' + v + '"><span><b>' + v + "</b> · " + t + "</span></label>";
+        }).join("") + "</div></fieldset>";
+      }).join("") + '<p class="cr-sum" aria-live="polite">Выбрано 0 из 10 критериев</p>';
+  }
+  document.addEventListener("change", function (e) {
+    var f = e.target.closest && e.target.closest(".cr-k"); if (!f) return;
+    var task = f.closest(".task"), all = task.querySelectorAll(".cr-k"), sum = 0, done = 0;
+    var no1 = all[0].querySelector("input:checked"), zero = !!no1 && no1.value === "0";   // К1 = 0 обнуляет К2 и К3
+    [].forEach.call(all, function (x, i) {
+      var off = zero && (i === 1 || i === 2), c = x.querySelector("input:checked");
+      x.classList.toggle("off", off); x.disabled = off;
+      if (off) done++; else if (c) { done++; sum += +c.value; }
+    });
+    var ready = done === all.length, b = task.querySelector(".crit-btn");
+    task.querySelector(".cr-sum").textContent = ready ? "Итого: " + balls(sum) + " из 22" + (zero ? ". Без позиции автора К2 и К3 не засчитывают" : "") : "Выбрано " + done + " из 10 критериев";
+    if (ready) { task.setAttribute("data-score", sum); b.textContent = balls(sum) + " из 22"; b.classList.add("scored"); }
+    else { task.removeAttribute("data-score"); b.textContent = "Оценить"; b.classList.remove("scored"); }
+    try { task.dispatchEvent(new CustomEvent("mb:score", { bubbles: true, detail: { score: ready ? sum : null } })); } catch (er) {}
+  });
   function critPanel(task) {
     var no = +task.getAttribute("data-no"), list = CRIT[no] || [], box = task.querySelector(".crit"), a2 = decode(task.getAttribute("data-a2") || "");
     var name = "c" + task.id + Math.random().toString(36).slice(2, 6), cur = task.getAttribute("data-score");
@@ -750,7 +798,7 @@
     var b = e.target.closest(".crit-btn"); if (!b) return;
     var task = b.closest(".task"), box = task.querySelector(".crit");
     var open = box.hasAttribute("hidden");
-    if (open && !box.innerHTML) critPanel(task);
+    if (open && !box.innerHTML) { if (RUS) essayPanel(task); else critPanel(task); }
     if (open) box.removeAttribute("hidden"); else box.setAttribute("hidden", "");
     b.setAttribute("aria-expanded", open ? "true" : "false");
   });
@@ -830,8 +878,16 @@
     var $vsrc = document.getElementById("vSrc"), $code = document.getElementById("vcode");
     var srcOf = function (t) { return t.src || "fipi"; };
     // кандидаты номера с учётом выбранных источников; если по источнику задач нет (часть 2 без аналогов) — берём все
-    var pool = function (no) {
+    // задания к одному тексту меняются вместе
+    var align = function (no) {
+      var g = grpOf(no), t = g && byId(no, vs.pick[no]); if (!t) return null;
+      g.forEach(function (k) { var o = (lists[k] || []).filter(function (y) { return y.x === t.x; })[0]; if (o) vs.pick[k] = o.id; });
+      return g;
+    };
+    var redraw = function (no) { (align(no) || [no]).forEach(function (k) { renderSlot(k); }); };
+    var pool = function (no, all) {
       var l = lists[no] || [], f = l.filter(function (t) { return vs.src.indexOf(srcOf(t)) >= 0; });
+      if (!all && grpOf(no)) f = ownText(f);
       return f.length ? f : l;
     };
     var byId = function (no, id) { return (lists[no] || []).filter(function (t) { return t.id === id; })[0]; };
@@ -901,7 +957,7 @@
       if (kt) document.getElementById("vroText").innerHTML = "<b>Контрольная работа.</b> Вариант собрал учитель: задачи поменять нельзя, проверки ответов нет — запишите решения и ответы, проверит учитель. Вариант можно скачать или распечатать.";
     };
     document.getElementById("vown").addEventListener("click", function () { vs.test = false; document.getElementById("vtest").checked = false; box.classList.remove("vtest-on"); lock(false); fresh(); window.scrollTo({ top: 0, behavior: scrollMode() }); });
-    var fresh = function () { nums.forEach(function (n) { var l = pool(n.no); if (l.length) vs.pick[n.no] = rnd(l).id; }); render(); };
+    var fresh = function () { nums.forEach(function (n) { var l = pool(n.no); if (l.length) vs.pick[n.no] = rnd(l).id; }); GRP.forEach(function (g) { align(g[0]); }); render(); };
     // окно выбора задачи: отдельный слой поверх страницы, фон размыт — список не смешивается с вариантом
     var dlg = null, dlgNo = 0, dlgObs = null, lastBtn = null;
     var closePick = function () {
@@ -925,7 +981,7 @@
         document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dlg && !dlg.hidden) closePick(); });
       }
       lastBtn = btn; dlgNo = no;
-      var l = pool(no), shown = 0, cur = vs.pick[no], list = dlg.querySelector(".vd-list");
+      var l = pool(no, true), shown = 0, cur = vs.pick[no], list = dlg.querySelector(".vd-list");
       dlg.querySelector(".vd-t").textContent = "№ " + (n.lab || n.no) + " · " + n.title;
       dlg.querySelector(".vd-s").textContent = l.length + " " + (l.length % 10 === 1 && l.length % 100 !== 11 ? "задача" : (l.length % 10 >= 2 && l.length % 10 <= 4 && (l.length % 100 < 12 || l.length % 100 > 14)) ? "задачи" : "задач") + " — выберите подходящую";
       list.innerHTML = ""; list.scrollTop = 0;
@@ -936,7 +992,7 @@
           var own = srcOf(t) !== "fipi", on = t.id === cur;
           return '<div class="vc' + (on ? " cur" : "") + '"><div class="vc-top"><span class="srcl' + (own ? " own" : "") + '">' + (shown + i + 1) + " · " + esc(own || RUS ? (t.lab || "Аналоги matbank") : "Банк ФИПИ · " + t.id) + "</span>" +
             (on ? '<span class="vc-cur">В варианте</span>' : '<button type="button" class="pill vc-take" data-take="' + esc(t.id) + '" data-no="' + no + '">Взять в вариант</button>') +
-            '</div><div class="vc-body">' + t.html + "</div></div>";
+            '</div><div class="vc-body">' + (t.text ? "<p><b>" + esc(t.text.title) + "</b></p>" : "") + t.html + "</div></div>";
         }).join("");
         var nodes = [].slice.call(frag.children);
         nodes.forEach(function (x) { list.insertBefore(x, sentinel.parentNode === list ? sentinel : null); });
@@ -970,11 +1026,11 @@
         if (i >= 0) { if (vs.src.length > 1) vs.src.splice(i, 1); } else vs.src.push(k);
         store(EXKEY + "vsrc", JSON.stringify(vs.src)); drawSrc(); fresh();
       } else if (b.hasAttribute("data-vrep")) {
-        var no = +b.getAttribute("data-vrep"); vs.pick[no] = rnd(pool(no), vs.pick[no]).id; renderSlot(no);
+        var no = +b.getAttribute("data-vrep"); vs.pick[no] = rnd(pool(no), vs.pick[no]).id; redraw(no);
       } else if (b.hasAttribute("data-vpick")) openPick(+b.getAttribute("data-vpick"), b);
       else if (b.hasAttribute("data-take")) {
         var n2 = +b.getAttribute("data-no"); vs.pick[n2] = b.getAttribute("data-take");
-        closePick(); renderSlot(n2);
+        closePick(); redraw(n2);
         var sl = box.querySelector('[data-slot="' + n2 + '"]');
         if (sl) {
           sl.scrollIntoView({ block: "start", behavior: scrollMode() });
@@ -1012,6 +1068,7 @@
       var keys = [];
       nums.forEach(function (n) {
         var t = byId(n.no, vs.pick[n.no]); if (!t) return;
+        if (t.text && n.no === grpOf(n.no)[0]) blocks.push('<div class="pdf-t"><div class="pdf-n"></div><div class="pdf-b ru-txt"><p><b>Текст к заданиям ' + n.no + "–" + (n.no === 1 ? 3 : 27) + "</b></p>" + t.text.html + "</div></div>");
         blocks.push('<div class="pdf-t' + (!RUS && [2, 8, 11].indexOf(+n.no) >= 0 ? " g" : "") + '"><div class="pdf-n">' + esc(n.lab || n.no) + '</div><div class="pdf-b">' + t.html + "</div></div>");
         var a = decode(t.a || ""); if (a) keys.push([n.lab || n.no, a.split("|")[0]]);
       });
@@ -1068,11 +1125,12 @@
     document.getElementById("vtest").closest("label").title = "По ссылке ученики не увидят ответы и решения. Работу проверяет учитель.";
     document.getElementById("vscore").addEventListener("click", function () {
       var kt = box.classList.contains("vtest-on"), r = scoreVariant(box, kt);
-      if (RUS) {   // краткие ответы № 4–22: только первичные баллы
-        $out.innerHTML = '<div class="vres-big"><div><b>' + r.p1 + "</b><span>из " + r.p1max + " первичных за № 4–22</span></div></div>" +
-          (r.p1n < r.n ? '<p class="vres-note">Без ответа: ' + (r.n - r.p1n) + ".</p>" : "") +
+      if (RUS) {   // первичные баллы: краткие ответы и сочинение по самооценке
+        $out.innerHTML = '<div class="vres-big"><div><b>' + (kt ? r.p1 : r.p1 + r.p2) + "</b><span>из " + (kt ? r.p1max : r.p1max + r.p2max) + " первичных</span></div></div>" +
+          '<div class="vres-rows"><div class="vres-row"><span>Задания 1–26</span><b>' + r.p1 + " из " + r.p1max + "</b>" + (r.p1n < r.n ? "<i>без ответа: " + (r.n - r.p1n) + "</i>" : "") + "</div>" +
+          '<div class="vres-row"><span>Сочинение</span><b>' + (kt ? "—" : r.p2 + " из " + r.p2max) + "</b>" + (kt ? "<i>проверит учитель</i>" : r.left.length ? "<i>не оценено</i>" : "<i>ваша оценка</i>") + "</div></div>" +
           (!kt && r.wrong.length && r.p1n ? '<p class="vres-note">Есть ошибки или нет ответа: № ' + r.wrong.join(", ") + ".</p>" : "") +
-          '<p class="vres-note">На экзамене ещё № 1–3, 23–26 и сочинение, всего 50 первичных баллов.</p>';
+          (!kt && r.left.length ? '<p class="vres-note">Чтобы учесть сочинение, нажмите «Оценить» в № 27.</p>' : "");
         $out.scrollIntoView({ block: "nearest", behavior: scrollMode() });
         return;
       }
@@ -1107,8 +1165,10 @@
         if (m) {
           var ids = [];
           try { ids = decodeURIComponent(m[1]).split("."); } catch (e) { /* битая ссылка — новый вариант */ }
+          if (RUS) ids = nums.map(function (n) { return ids.filter(function (id) { return byId(n.no, id); })[0]; });
           nums.forEach(function (n, i) { if (ids[i] && byId(n.no, ids[i])) { vs.pick[n.no] = ids[i]; ok = true; } });
           nums.forEach(function (n) { if (!vs.pick[n.no] && pool(n.no).length) vs.pick[n.no] = rnd(pool(n.no)).id; });
+          if (ok) GRP.forEach(function (g) { align(g[0]); });
         }
         if (ok) { lock(owned().indexOf(idsStr()) < 0); render(); } else fresh();
         loadingVariant(false);
@@ -1314,10 +1374,12 @@
       if (no === "all") {
         Promise.all(NUMS.map(function (n) { return load(n.no); })).then(function (lists) {
           if (id !== trainingId) return;
-          var html = "", k = 0;
+          var html = "", k = 0, gx = {};
           NUMS.forEach(function (n, i) {
-            var l = pick(lists[i]); if (!l.length) return;
-            html += taskHtml(nOf(n.no), l[Math.floor(Math.random() * l.length)], n.no, true); k++;
+            var l = pick(lists[i]), g = grpOf(n.no); if (!l.length) return;
+            if (g) { var same = l.filter(function (t) { return t.x === gx[g[0]]; }); l = same.length ? same : ownText(l); }
+            var one = l[Math.floor(Math.random() * l.length)]; if (g) gx[g[0]] = one.x;
+            html += taskHtml(nOf(n.no), one, n.no, true); k++;
           });
           show(html, "<b>Вариант</b> · " + k + " " + word(k) + " · " + esc(srcNames()));
         }).catch(fail);
@@ -1726,7 +1788,7 @@
   if (!items.some(function (it) { return it.id === "russkiy-24-12-2026"; })) {
     items.unshift({
       id: "russkiy-24-12-2026", d: "2026-12-24", t: "Открыли ЕГЭ по русскому языку",
-      p: ["Задания № 4–22 из демоверсий ФИПИ: проверка ответа, памятки и простые объяснения. Предмет переключается вверху главной."],
+      p: ["Все 27 заданий: из демоверсий ФИПИ: проверка ответа, памятки и простые объяснения. Предмет переключается вверху главной."],
       url: "/rus/", btn: "Открыть русский"
     });
   }

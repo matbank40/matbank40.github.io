@@ -2111,6 +2111,27 @@ a.cab-tile span:after { content: " →"; }
 .ru-s .ru-ans { margin: 12px 0 0; font-size: 17px; }
 .task[data-k="word"] .ans { width: 210px; }
 .nb { white-space: nowrap; }
+.ru-set { scroll-margin-top: 96px; }
+.ru-set h2 { font-size: 21px; margin: 2px 0 12px; }
+.ru-txt { line-height: 1.65; } .ru-txt p { margin: 0 0 12px; } .ru-txt p:last-child { margin: 0; }
+.ru-txt .sn { font-size: 11px; font-weight: 700; color: var(--link); margin-right: 2px; line-height: 0; }
+.ru-box { padding: 20px 0 4px; }
+.ru-qs > .task:last-child { border-bottom: 0; }
+.ru-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .ru-nav .pill { text-decoration: none; }
+a.pill.to-text { text-decoration: none; font-weight: 500; }
+.ru-src { margin: 4px 0 14px; padding: 10px 16px; background: var(--soft); border-radius: 12px; } .ru-src summary { cursor: pointer; font-weight: 600; } .ru-src[open] summary { margin-bottom: 10px; }
+.ru-link { margin: 0 0 12px; }
+.cr-k { border: 0; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); min-width: 0; } .cr-k legend { font-weight: 600; float: left; width: 100%; padding: 0 0 8px; } .cr-k > div { clear: both; display: flex; flex-wrap: wrap; gap: 6px; }
+.cr-k label { display: inline-flex; gap: 8px; align-items: baseline; padding: 7px 12px; border-radius: 10px; background: var(--card); border: 1.5px solid transparent; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.cr-k label:has(input:checked) { border-color: var(--ink); } .cr-k input { accent-color: var(--accent); margin: 0; } .cr-k.off { opacity: .45; }
+.cr-sum { margin: 12px 0 0; font-weight: 700; }
+.es-plan { margin: 0; padding-left: 22px; line-height: 1.6; } .es-plan li { margin: 10px 0; } .es-plan span { display: block; color: var(--mute); }
+.ru-memo .es-pts { list-style: none; padding: 0; } .es-pts li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; margin: 0 !important; border-top: 1px solid var(--line); } .es-pts i { font-style: normal; font-weight: 700; }
+.ru-memo p { margin: 12px 0 0; line-height: 1.6; }
+@media (min-width: 1000px) { .ru-set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; }
+  .ru-box { position: sticky; top: 92px; max-height: calc(100vh - 116px); overflow-y: auto; scrollbar-width: thin; padding: 26px 10px 20px 0; }
+  .ru-set .to-text { display: none; } .ru-set.far { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
+  .ru-set .task { grid-template-columns: 32px minmax(0, 1fr); gap: 12px; } }
 @media (max-width: 420px) { .task[data-k="word"] .ans { width: 150px !important; } }
 .s-other { margin: 12px 0 0; font-size: 14px; color: var(--mute); } .s-other a { color: var(--link); }
 .adm-subj { margin: 16px 0 0; } .adm-subj small { color: var(--mute); }

@@ -318,8 +318,9 @@
       }).observe(taskList, { childList: true, subtree: taskList.id === "variant" });
     } else {
       var examArchive = document.body.classList.contains("k-egkr");
+      var multi = examArchive || B.classList.contains("k-multi");   // на странице задания с разными номерами
       var arts = document.querySelectorAll(examArchive ? "article.task[data-no]" : "section.doc article.task[data-no]");
-      if (arts.length) markTasks(arts, examArchive ? null : arts[0].getAttribute("data-no"));
+      if (arts.length) markTasks(arts, multi ? null : arts[0].getAttribute("data-no"));
     }
   }
 
@@ -344,7 +345,8 @@
   if (tiles.length && token()) {
     statsOf(EXAM).then(function (s) {
       tiles.forEach(function (t) {
-        var p = s.per[t.getAttribute("data-no")], n = +t.getAttribute("data-n");
+        var p = null, n = +t.getAttribute("data-n");
+        (t.getAttribute("data-nos") || t.getAttribute("data-no")).split(",").forEach(function (k) { if (s.per[k]) p = { solved: (p ? p.solved : 0) + s.per[k].solved }; });
         if (!p || !n) return;
         var w = Math.min(100, Math.round(100 * p.solved / n));
         var c = t.querySelector(".count");

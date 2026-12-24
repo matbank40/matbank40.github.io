@@ -650,7 +650,7 @@
     // Ссылки и числа доступны сразу. Условия подтягиваются при приближении к списку.
     var rows = part.map(function (t, i) {
       var own = t.src && t.src !== "fipi", a = pct(t.good, t.n), archive = archiveLink(t);
-      var href = archive ? archive.href : exh(t.exam) + "zadanie-" + t.no + "/" + (own && t.exam !== "rus" ? "analogi/" : "") + "#t" + t.task_id;
+      var href = archive ? archive.href : exh(t.exam) + (t.exam === "rus" && t.no < 4 ? "zadaniya-1-3" : t.exam === "rus" && t.no === 27 ? "sochinenie" : t.exam === "rus" && t.no > 22 ? "zadaniya-23-26" : "zadanie-" + t.no) + "/" + (own && t.exam !== "rus" ? "analogi/" : "") + "#t" + t.task_id;
       var snip = archive ? archive.label : esc((own ? "Аналог matbank" : "Задача банка ФИПИ") + " · " + t.task_id);
       return '<a class="ah" href="' + esc(href) + '" target="_blank" rel="noopener"><span class="ah-r">' + (i + 1) + '</span><span class="ah-no">№ ' +
         (archive ? archive.no : t.no) + '</span><span class="ah-t tex" data-row="' + i + '">' + snip + "</span>" +
