@@ -234,36 +234,72 @@
   }
   prepAnswers();
 
+  // держим: е → ё, ь → ъ (как в телефоне), ⌫ стирает подряд; shift — на одну букву, двойное нажатие — на все
+  var KBHOLD = { "е": "ё", "ь": "ъ" }, kbUp = 0, kbUpAt = 0;
+  function kbCase() {
+    if (!KB) return;
+    KB.classList.toggle("up", !!kbUp); KB.classList.toggle("lock", kbUp === 2);
+    KB.querySelectorAll("[data-c]").forEach(function (b) { var c = b.getAttribute("data-k"); c = kbUp ? c.toUpperCase() : c; b.setAttribute("data-c", c); b.firstChild.nodeValue = c; });
+    var s = KB.querySelector('[data-k="shift"]'); if (s) s.setAttribute("aria-pressed", kbUp ? "true" : "false");
+  }
   function kbBuild() {
     KB = document.createElement("div");
-    KB.className = "kb"; KB.setAttribute("role", "group"); KB.setAttribute("aria-label", "Клавиатура для ответа");
+    KB.className = "kb" + (/iPhone|iPad|iPod/.test(navigator.userAgent) ? " ios" : ""); KB.setAttribute("role", "group"); KB.setAttribute("aria-label", "Клавиатура для ответа");
     document.body.appendChild(KB);
-    var last = 0;
+    var down = {}, PE = !!window.PointerEvent;
+    // палец попал между клавишами — берём ближайшую, как в настоящей клавиатуре
+    var near = function (e) {
+      var b = e.target.closest("button"); if (b) return b;
+      var p = e.touches ? e.touches[0] : e, best = null, d0 = 26 * 26; if (!p) return null;
+      KB.querySelectorAll("button").forEach(function (x) {
+        var r = x.getBoundingClientRect(), dx = Math.max(r.left - p.clientX, 0, p.clientX - r.right), dy = Math.max(r.top - p.clientY, 0, p.clientY - r.bottom), d = dx * dx + dy * dy;
+        if (d < d0) { d0 = d; best = x; }
+      });
+      return best;
+    };
+    var free = function (id) { var o = down[id]; if (!o) return; clearTimeout(o.t); clearInterval(o.i); o.b.classList.remove("dn"); delete down[id]; };
     var press = function (e) {
-      var b = e.target.closest("button");
       if (e.cancelable) e.preventDefault();
-      if (!b) return;
-      var now = Date.now(); if (now - last < (KB.getAttribute("data-l") === "a" ? 30 : 60)) return;   // одно нажатие = одно событие (pointer и touch приходят парой)
-      last = now;
-      kbPress(b.getAttribute("data-k"));
+      if (PE && e.type === "touchstart") return;   // одно нажатие = одно событие: где есть pointer, touch только гасим
+      var b = near(e); if (!b) return;
+      var id = e.pointerId || 0, k = b.getAttribute("data-k"), o = { b: b }; free(id); down[id] = o; b.classList.add("dn");
+      if (k === "back") o.t = setTimeout(function () { o.i = setInterval(function () { kbPress("back"); }, 75); }, 420);
+      else if (KBHOLD[k]) o.t = setTimeout(function () {
+        var i = kbInput; if (!i || !i.value) return;
+        var up = i.value.slice(-1) !== k, c = up ? KBHOLD[k].toUpperCase() : KBHOLD[k];
+        i.value = i.value.slice(0, -1) + c; i.dispatchEvent(new Event("input", { bubbles: true })); b.setAttribute("data-c", c);
+        setTimeout(kbCase, 400);
+      }, 380);
+      kbPress(k);
     };
     KB.addEventListener("pointerdown", press);
     KB.addEventListener("touchstart", press, { passive: false });
+    ["pointerup", "pointercancel"].forEach(function (n) { window.addEventListener(n, function (e) { free(e.pointerId || 0); }); });
+    if (!PE) KB.addEventListener("touchend", function () { free(0); });
+    KB.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     KB.addEventListener("mousedown", function (e) { e.preventDefault(); });
     KB.addEventListener("click", function (e) { e.preventDefault(); });
   }
   // раскладка под задание: m — числа (математика), d — только цифры, a — русские буквы
   function kbKeys(l) {
+    if (l === "a" && kbUp) { kbUp = 0; kbCase(); }
     if (KB.getAttribute("data-l") === l) return;
     KB.setAttribute("data-l", l);
-    var keys = l === "a" ? "йцукенгшщзхфывапролджэёячсмитьбюъ".split("").map(function (c) { return [c]; }).concat([["hide", "Скрыть", "fn w2"], ["-", "-", "fn", "Дефис"], [" ", "пробел", "fn w3"], ["back", "⌫", "fn w2", "Стереть"], ["go", "Проверить", "go"]])
-      : l === "d" ? "1234567890".split("").map(function (c) { return [c]; }).concat([["hide", "Скрыть", "fn"], ["back", "⌫", "fn", "Стереть"], ["go", "Проверить", "go"]])
+    var btn = function (k) {
+      return '<button type="button" tabindex="-1" data-k="' + k[0] + '"' + (k[2] ? ' class="' + k[2] + '"' : "") + (k[3] ? ' aria-label="' + k[3] + '"' : "") + ">" + (k[1] || k[0]) + "</button>";
+    };
+    if (l === "a") {
+      var let1 = function (s) { return s.split("").map(function (c) { return '<button type="button" tabindex="-1" class="kl" data-k="' + c + '" data-c="' + c + '">' + c + (KBHOLD[c] ? "<sup>" + KBHOLD[c] + "</sup>" : "") + "</button>"; }).join(""); };
+      var svg = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+      KB.innerHTML = '<div class="kb-abc"><div>' + let1("йцукенгшщзх") + "</div><div>" + let1("фывапролджэ") + "</div><div>" +
+        btn(["shift", svg("M12 4l8 8.5h-4.5V20h-7v-7.5H4z"), "fn sh", "Большая буква"]) + let1("ячсмитьбю") + btn(["back", svg("M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"), "fn", "Стереть"]) + "</div><div>" +
+        btn(["hide", svg("M4 5h16v9H4zM8 11h8M9 18l3 3 3-3"), "fn w15", "Скрыть клавиатуру"]) + btn(["-", "-", "", "Дефис"]) + btn([" ", "Пробел", "sp"]) + let1("ъ") + btn(["go", "Проверить", "go"]) + "</div></div>";
+      kbCase(); return;
+    }
+    var keys = l === "d" ? "1234567890".split("").map(function (c) { return [c]; }).concat([["hide", "Скрыть", "fn"], ["back", "⌫", "fn", "Стереть"], ["go", "Проверить", "go"]])
       : [["1"], ["2"], ["3"], ["back", "⌫", "fn", "Стереть"], ["4"], ["5"], ["6"], ["-", "−", "fn", "Минус"],
       ["7"], ["8"], ["9"], [",", ",", "fn", "Запятая"], ["hide", "Скрыть", "fn"], ["0"], ["go", "Проверить", "go"]];
-    KB.innerHTML = '<div class="kb-grid">' + keys.map(function (k) {
-      return '<button type="button" tabindex="-1" data-k="' + k[0] + '"' + (k[2] ? ' class="' + k[2] + '"' : "") +
-        (k[3] ? ' aria-label="' + k[3] + '"' : "") + ">" + (k[1] || k[0]) + "</button>";
-    }).join("") + "</div>";
+    KB.innerHTML = '<div class="kb-grid">' + keys.map(btn).join("") + "</div>";
   }
   function kbShow(input) {
     if (!KB) kbBuild();
@@ -287,11 +323,16 @@
   function kbPress(k) {
     var i = kbInput; if (!i) return;
     if (k === "hide") { kbHide(); return; }
-    if (k === "go") { check(i.closest(".task")); return; }
+    if (k === "shift") { var nw = Date.now(); kbUp = kbUp === 2 ? 0 : kbUp === 1 ? (nw - kbUpAt < 350 ? 2 : 0) : 1; kbUpAt = nw; kbCase(); return; }
+    if (k === "go") {   // ответ принят — прячемся; если чего-то не хватает, остаёмся
+      var tk = i.closest(".task"), vd = tk.querySelector(".verdict"); check(tk);
+      if (vd && !vd.classList.contains("wait")) { kbHide(); setTimeout(function () { var r = vd.getBoundingClientRect(); if (r.bottom > innerHeight - 70 || r.top < 80) vd.scrollIntoView({ block: "center", behavior: scrollMode() }); }, 40); }
+      return;
+    }
     if (i.closest(".ru-seq")) { putCell(i.closest(".task"), k); return; }
     var v = i.value;
     if (k === "back") v = v.slice(0, -1);
-    else v = v + k;
+    else { v = v + (kbUp ? k.toUpperCase() : k); if (kbUp === 1) { kbUp = 0; kbCase(); } }
     i.value = v;
     i.scrollLeft = i.scrollWidth;
     i.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1038,7 +1079,7 @@
       }).catch(function () {});
     })).then(function () { return imagesReady(root); });
   }
-  var KIMV = "20261224-rus13";
+  var KIMV = "20261224-rus14";
   var SAFARI = /^((?!chrome|android|crios|fxios|yabrowser).)*safari/i.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
 
   // ссылка на задание с другой вкладки номера: находим его в данных и открываем нужную вкладку
