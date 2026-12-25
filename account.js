@@ -201,6 +201,28 @@
     art.classList.add(ok ? "done-ok" : "done-bad");
     var idx = art.querySelector(".idx");
     if (idx) idx.setAttribute("data-mark", ok ? "решено верно" : "была ошибка");
+    if (chips.length) { clearTimeout(chipT); chipT = setTimeout(drawChips, 30); }
+  }
+  // русский язык: номера текстов вверху страницы показывают, что уже решено
+  var chips = document.querySelectorAll(".ru-nav a.pill"), chipT = 0;
+  function drawChips() {
+    var full = 0;
+    chips.forEach(function (c) {
+      var set = document.getElementById(c.getAttribute("href").slice(1)); if (!set) return;
+      var n = set.querySelectorAll("article.task").length, ok = set.querySelectorAll("article.task.done-ok").length, bad = set.querySelectorAll("article.task.done-bad").length;
+      var st = bad ? "has-bad" : ok && ok === n ? "is-ok" : ok ? "is-part" : "";
+      if (st === "is-ok") full++;
+      c.classList.remove("has-bad", "is-ok", "is-part"); if (st) c.classList.add(st);
+      if (!c.hasAttribute("data-t")) c.setAttribute("data-t", c.title || c.textContent);
+      var t = c.getAttribute("data-t"), say = bad ? "верно " + ok + " из " + n + ", есть ошибка" : st === "is-ok" ? "решено всё" : ok ? "верно " + ok + " из " + n : "";
+      c.title = t + (say ? " — " + say : "");
+      if (say) c.setAttribute("aria-label", c.textContent + ", " + say); else c.removeAttribute("aria-label");
+    });
+    var cnt = document.querySelector(".page-head .count");
+    if (cnt) {
+      var b = cnt.querySelector(".ru-full"); if (!b) { b = document.createElement("span"); b.className = "ru-full"; cnt.appendChild(b); }
+      b.textContent = full ? " · решено полностью: " + full : "";
+    }
   }
   var hinted = false;
   document.addEventListener("mb:check", function (e) {

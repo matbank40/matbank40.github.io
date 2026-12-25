@@ -2118,6 +2118,9 @@ a.cab-tile span:after { content: " →"; }
 .ru-box { padding: 20px 0 4px; }
 .ru-qs > .task:last-child { border-bottom: 0; }
 .ru-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .ru-nav .pill { text-decoration: none; }
+.ru-nav .is-ok { background: var(--ok); border-color: var(--ok); color: #fff; } .ru-nav .is-ok:hover { border-color: var(--ok); color: #fff; }
+.ru-nav .is-part { border-color: var(--ok); color: var(--ok); } .ru-nav .has-bad { border-color: var(--accent); color: var(--accent); }
+html[data-theme="dark"] .ru-nav .is-ok { color: #0e1013; }
 a.pill.to-text { text-decoration: none; font-weight: 500; }
 .ru-src { margin: 4px 0 14px; padding: 10px 16px; background: var(--soft); border-radius: 12px; } .ru-src summary { cursor: pointer; font-weight: 600; } .ru-src[open] summary { margin-bottom: 10px; }
 .ru-link { margin: 0 0 12px; } .ru-how { font-size: 14px; color: var(--mute); line-height: 1.5; margin: 0 0 12px; } .ru-by { color: var(--mute); font-size: .92em; }
