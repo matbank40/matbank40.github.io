@@ -2137,6 +2137,11 @@ a.pill.to-text { text-decoration: none; font-weight: 500; }
   .ru-set .to-text { display: none; } .ru-set.far { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
   .ru-set .task { grid-template-columns: 32px minmax(0, 1fr); gap: 12px; } }
 @media (max-width: 420px) { .task[data-k="word"] .ans { width: 150px !important; } }
+/* ---------- «Продолжить» ---------- */
+.resume { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 22px 56px; margin-top: 16px; }
+@media (max-width: 1000px) { .resume { padding: 20px 24px; } }
+.resume b { display: block; font-size: 18px; } .resume span { color: var(--mute); line-height: 1.45; } .resume-a { display: flex; gap: 10px; flex: none; }
+@media (max-width: 640px) { .resume { flex-direction: column; align-items: stretch; padding: 18px; } .resume-a .btn { flex: 1; text-align: center; justify-content: center; } }
 .s-other { margin: 12px 0 0; font-size: 14px; color: var(--mute); } .s-other a { color: var(--link); }
 .adm-subj { margin: 16px 0 0; } .adm-subj small { color: var(--mute); }
 html[data-theme="dark"] .ru-ex .y .rn, html[data-theme="dark"] .ru-ex .s .rn { color: #0e1013; }

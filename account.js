@@ -57,6 +57,30 @@
       });
   }
 
+  /* ---------- счётчик посещений: сервер складывает только количество за день, без имён, адресов и меток ---------- */
+  var visit = (function () {
+    var day = new Date(Date.now() + 108e5).toISOString().slice(0, 10), v = null;
+    function src() {
+      var m = /[?&](?:utm_source|from)=([a-z0-9_.-]+)/i.exec(location.search), h = "";
+      try { h = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch (e) {}
+      var t = m ? m[1].toLowerCase() : h; if (!t || (!m && h === location.hostname)) return "direct";
+      var L = [["yandex", /yandex|^ya\.ru/], ["google", /google/], ["search", /bing|duckduckgo|(^|\.)go\.mail\.ru|rambler/], ["vk", /(^|\.)vk\.(com|ru)|^vk|vkvideo/], ["tg", /telegram|^t\.me|^tg/],
+        ["max", /(^|\.)max\.ru|^max$/], ["tiktok", /tiktok|^tt$/], ["youtube", /youtu/], ["dzen", /dzen|^zen/]];
+      for (var i = 0; i < L.length; i++) if (L[i][1].test(t)) return L[i][0];
+      return "other";
+    }
+    function send(k) { api("/api/visit", { method: "POST", body: { k: k, src: v.s, back: v.b } }).catch(function () {}); }
+    function save() { ls("mb-visit", JSON.stringify(v)); }
+    if (navigator.webdriver && !window.mbCountTest) return function () {};   // роботов не считаем
+    try { v = JSON.parse(ls("mb-visit") || "null"); } catch (e) {}
+    if (!v || v.d !== day) {
+      v = { d: day, s: src(), b: v ? 1 : 0, w: token() ? "user" : "guest" }; save();
+      if (!ls("mb-visit")) return function () {};   // память браузера закрыта: не считаем, иначе каждая страница стала бы новым человеком
+      send(v.w);
+    } else if (v.w === "guest" && token()) { v.w = "user"; save(); send("login"); }
+    return function () { if (v.w === "guest" && !v.t && !token()) { v.t = 1; save(); send("solve"); } };
+  })();
+
   /* ---------- пригласительная ссылка: ?r=код ---------- */
   (function () {
     var m = /[?&]r=([a-z0-9]{4,12})(?:&|$)/i.exec(location.search);
@@ -228,6 +252,9 @@
   document.addEventListener("mb:check", function (e) {
     var art = e.target.closest ? e.target.closest(".task") : null;
     if (!art) return;
+    visit();
+    var ln = +art.getAttribute("data-no"), mix = taskList || /\bk-(train|variant)\b/.test(B.className);   // из подборки ведём на страницу номера
+    if (ln) ls("mb-last-" + EXAM, JSON.stringify({ no: ln, id: art.id.replace(/^t/, ""), p: mix ? "" : location.pathname, u: (me() || {}).id || 0, t: Math.round(Date.now() / 1000) }));
     if (!token()) {
       if (!hinted && !ss("mb-hint")) { hinted = true; ss("mb-hint", "1"); toast('Войдите, чтобы сайт запоминал решённые задачи. <a href="' + ROOT + "vhod/?next=" + encodeURIComponent(location.pathname) + '">Войти</a>'); }
       return;
@@ -362,10 +389,30 @@
       }).catch(function () {});
   });
 
+  // главная экзамена: «Продолжить» с того места, где остановились
+  function resume(s) {
+    var hero = document.querySelector("body.k-index .card.hero"); if (!hero) return;
+    var l = null, old = document.getElementById("resume"), uid = (me() || {}).id || 0;
+    try { l = JSON.parse(ls("mb-last-" + EXAM) || "null"); } catch (e) {}
+    if (l && token() && (l.u || 0) !== uid) l = null;   // на общем компьютере чужое место не показываем
+    if (s && s.last && (!l || s.last.at > l.t + 120)) l = { no: s.last.no, id: s.last.id, p: "", t: s.last.at };
+    var tile = null;
+    if (l) document.querySelectorAll(".tile[data-no]").forEach(function (t) { if ((t.getAttribute("data-nos") || t.getAttribute("data-no")).split(",").indexOf(String(l.no)) >= 0) tile = t; });
+    var open = tile && tile.querySelector(".open"), nm = tile && tile.querySelector(".name");
+    var href = !l || !/^[\w-]+$/.test(l.id) ? "" : /^\/[\w\/-]+\/$/.test(l.p || "") ? l.p : open ? open.getAttribute("href") : "";
+    if (!href) { if (old) old.remove(); return; }
+    var bad = s && s.mistakes ? s.mistakes.length : 0, el = old || document.createElement("section"); el.id = "resume"; el.className = "card resume";
+    el.innerHTML = '<div><b>Продолжить</b><span>Вы остановились на № ' + (+l.no) + (nm ? ": " + esc(nm.textContent.split(":")[0].trim()) : "") + '</span></div><div class="resume-a">' +
+      (bad ? '<a class="btn ghost" href="' + ROOT + 'kabinet/#cabMist">Ошибки: ' + bad + "</a>" : "") + '<a class="btn" href="' + esc(href) + "#t" + esc(l.id) + '">Продолжить</a></div>';
+    if (!old) hero.insertAdjacentElement("afterend", el);
+  }
+  resume(null);
+
   // главная экзамена: на плитках номеров — сколько уже решено
   var tiles = document.querySelectorAll(".tile[data-no]");
   if (tiles.length && token()) {
     statsOf(EXAM).then(function (s) {
+      if (!s.off) resume(s);
       tiles.forEach(function (t) {
         var p = null, n = +t.getAttribute("data-n");
         (t.getAttribute("data-nos") || t.getAttribute("data-no")).split(",").forEach(function (k) { if (s.per[k]) p = { solved: (p ? p.solved : 0) + s.per[k].solved }; });

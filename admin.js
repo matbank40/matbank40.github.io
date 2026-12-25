@@ -90,15 +90,15 @@
   var showLab = function (i, n, step) { return i === n - 1 || (i % step === 0 && n - 1 - i >= step * 0.6); };
   /* столбики + линия: bars — значения столбиков, line — значения линии (своя шкала справа не нужна: подписи в подсказке) */
   var chart = function (o) {
-    var W = o.w || 760, H = o.h || 230, L = 40, R = o.line ? 40 : 17, T = 14, Bm = 28, n = o.labels.length;
-    var maxB = nice(Math.max.apply(null, o.bars.concat([1]))), maxL = o.line ? nice(Math.max.apply(null, o.line.concat([1]))) : 1;
+    var W = o.w || 760, H = o.h || 230, L = 40, R = o.line && !o.same ? 40 : 17, T = 14, Bm = 28, n = o.labels.length;
+    var maxB = nice(Math.max.apply(null, o.bars.concat([1]))), maxL = o.same ? maxB : o.line ? nice(Math.max.apply(null, o.line.concat([1]))) : 1;
     var cw = (W - L - R) / n, bw = Math.max(2, Math.min(26, cw * 0.62));
     var X = function (i) { return L + cw * i + cw / 2; }, Y = function (v) { return T + (H - T - Bm) * (1 - v / maxB); }, YL = function (v) { return T + (H - T - Bm) * (1 - v / maxL); };
     var s = '<svg class="adm-ch" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(o.title || "график") + '">';
     for (var g = 0; g <= 4; g++) {
       var v = maxB * g / 4, y = Y(v);
       s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="gl"/><text x="' + (L - 8) + '" y="' + (y + 4).toFixed(1) + '" class="ax" text-anchor="end">' + num(v) + "</text>";
-      if (o.line) s += '<text x="' + (W - R + 8) + '" y="' + (y + 4).toFixed(1) + '" class="ax axl">' + num(maxL * g / 4) + "</text>";
+      if (o.line && !o.same) s += '<text x="' + (W - R + 8) + '" y="' + (y + 4).toFixed(1) + '" class="ax axl">' + num(maxL * g / 4) + "</text>";
     }
     var step = Math.ceil(n / (W < 500 ? 4 : 8));
     o.bars.forEach(function (v, i) {
@@ -265,34 +265,46 @@
     // Use daily unique counts as-is. Never add unique users across dates.
     var mobile = matchMedia("(max-width: 640px)").matches;
     var step = days.length > 100 ? 14 : days.length > 45 ? (mobile ? 5 : 3) : 1;
-    var rows = [], label = view === "n" ? "Ответы" : view === "reg" ? "Регистрации" : "Всего аккаунтов";
+    var rows = [], label = view === "v" ? "Посетители" : view === "n" ? "Ответы" : view === "reg" ? "Регистрации" : "Всего аккаунтов";
     for (var i = 0; i < days.length; i += step) {
       var slice = days.slice(i, i + step), end = slice[slice.length - 1];
-      var d = { n: 0, good: 0, reg: 0, total: cum[i + slice.length - 1], users: end.users };
-      slice.forEach(function (r) { d.n += r.n; d.good += r.good; d.reg += r.reg || 0; });
+      var d = { n: 0, good: 0, reg: 0, total: cum[i + slice.length - 1], users: end.users, v: 0, vg: 0, vs: 0, vb: 0 };
+      slice.forEach(function (r) { ["v", "vg", "vs", "vb"].forEach(function (k) { d[k] += r[k] || 0; }); d.n += r.n; d.good += r.good; d.reg += r.reg || 0; });
       d.date = dShort(end.d);
       d.range = slice.length === 1 ? d.date : dShort(slice[0].d) + " – " + d.date;
       rows.push(d);
     }
-    var lines = step === 1 && view === "n";
+    var lines = step === 1 && view === "n", vis = view === "v";
     var columns = view === "total" ? "reg" : view;
     var data = chart({ w: mobile ? 368 : 680, h: mobile ? 205 : 236, title: label,
       labels: rows.map(function (d) { return d.date; }),
-      bars: rows.map(function (d) { return d[columns]; }),
-      line: lines || view === "total" ? rows.map(function (d) { return lines ? d.users : d.total; }) : null,
+      same: vis, bars: rows.map(function (d) { return d[columns]; }),
+      line: lines || vis || view === "total" ? rows.map(function (d) { return vis ? d.vg : lines ? d.users : d.total; }) : null,
       tip: function (i) {
         var d = rows[i];
+        if (vis) return "<b>" + d.range + "</b><br>Посетителей " + num(d.v) + "<br>Без аккаунта " + num(d.vg) + (d.vs ? " · решали " + num(d.vs) : "") + "<br>С аккаунтом " + num(d.v - d.vg) + "<br>Уже бывали раньше " + num(d.vb);
         return "<b>" + d.range + "</b><br>Ответов " + num(d.n) + (d.n ? " · верно " + pct(d.good, d.n) + "%" : "") +
           (step === 1 ? "<br>Решали " + num(d.users) : "") + "<br>Регистраций " + num(d.reg) + "<br>Аккаунтов к концу дня " + num(d.total);
       } });
-    return '<div class="adm-legend"><span><i class="lg-b"></i>' + (view === "n" ? "Ответы" : "Регистрации") + '</span>' +
-      (lines || view === "total" ? '<span><i class="lg-l"></i>' + (lines ? "Решали за день" : "Всего аккаунтов") + '</span>' : "") +
+    return '<div class="adm-legend"><span><i class="lg-b"></i>' + (vis ? "Посетители" : view === "n" ? "Ответы" : "Регистрации") + '</span>' +
+      (lines || vis || view === "total" ? '<span><i class="lg-l"></i>' + (vis ? "Из них без аккаунта" : lines ? "Решали за день" : "Всего аккаунтов") + '</span>' : "") +
       (step > 1 ? '<small>по ' + step + ' дн. · даты конца интервала</small>' : "") + '</div>' + data;
   }
   function metric(to, symbol, label, value, note, extra) {
     return '<button type="button" class="card am-m am-' + symbol + '" data-jump="' + to + '">' +
       '<span class="am-label"><i>' + icon(symbol) + '</i>' + label + icon("arrow") + '</span>' +
       '<b>' + value + '</b><small>' + note + '</small>' + (extra || "") + '</button>';
+  }
+  // посетители: сервер хранит только количество за день, поэтому «за период» — сумма по дням, а не разные люди
+  function visitsRow(s) {
+    var v = s.visits; if (!v) return "";
+    var t = v.days.filter(function (d) { return d.d === v.today; })[0] || { user: 0, guest: 0, solve: 0, back: 0 }, all = t.user + t.guest;
+    var N = { direct: "Напрямую или из закладок", yandex: "Яндекс", google: "Google", search: "Другие поисковики", vk: "ВКонтакте", tg: "Telegram", max: "MAX", tiktok: "TikTok", youtube: "YouTube", dzen: "Дзен", other: "Другие сайты" };
+    var K = Object.keys(v.src).sort(function (a, b) { return v.src[b] - v.src[a]; }), sum = K.reduce(function (a, k) { return a + v.src[k]; }, 0);
+    var li = function (n, a, b, i) { return '<li><i class="dot c' + i + '"></i>' + n + "<b>" + num(a) + "</b><em>" + (b ? pct(a, b) + "%" : "—") + "</em></li>"; };
+    return '<div class="adm-two am-detail">' + card("Посетители сегодня", '<div class="am-count"><b>' + num(all) + "</b> " + word(all, "человек", "человека", "человек") + "</div>" +
+        '<ul class="adm-list">' + li("Без аккаунта", t.guest, all, 1) + li("С аккаунтом", t.user, all, 0) + li("Уже бывали раньше", t.back, all, 2) + li("Гости, которые решали", t.solve, t.guest, 3) + "</ul>") +
+      card("Откуда приходят · " + s.period + " дн.", K.length ? '<ul class="adm-list">' + K.map(function (k, i) { return li(N[k] || k, v.src[k], sum, i % 6); }).join("") + "</ul>" : '<p class="adm-lead">Счётчик только включился, скоро здесь появятся первые цифры.</p>') + "</div>";
   }
   function overviewTop(s, days, cum) {
     var u = s.users, a = s.attempts, pay = s.pay;
@@ -308,7 +320,7 @@
       metric("active","star","Matbank Plus",num(u.plus),num(u.plus_forever) + " навсегда") +
       metric("pay","wallet","Вся выручка",num(pay.sum) + " ₽",num(pay.count) + " " + word(pay.count, "оплата", "оплаты", "оплат") + (pay.pending ? " · ожидают " + pay.pending : "")) + "</section>";
     var plots = card("Активность", '<div class="am-chartbar">' +
-      seg("view", activityView, [["n","Ответы"],["reg","Регистрации"],["total","Рост базы"]]) +
+      seg("view", activityView, [["n","Ответы"]].concat(s.visits ? [["v","Посетители"]] : [], [["reg","Регистрации"],["total","Рост базы"]])) +
       '<button class="am-csv" type="button" id="amCsv" title="Выгрузить по дням" aria-label="Скачать по дням в CSV">' + icon("save") + 'CSV</button></div>' +
       '<div id="amGraph">' + chartData(days, cum, activityView) + '</div>', pills, "am-plots");
     var delta = change === null ? "" : '<em class="am-delta' + (change < 0 ? ' down' : '') + '">' + (change > 0 ? "+" : "") + change + '%</em>';
@@ -324,7 +336,7 @@
     // переключатель предмета: отвечает сервер, поэтому показываем, только когда он это умеет
     var subj = s.exams ? '<div class="adm-bar adm-subj"><span>Предмет</span>' + seg("subject", s.exam || "", [["", "Все"], ["ege", "Математика"], ["rus", "Русский"]]) +
       (s.exam ? "<small>Ответы, точность и графики — только по этому предмету. Аккаунты, Plus и выручка общие.</small>" : "") + "</div>" : "";
-    return subj + kpi + '<div class="am-main">' + plots + side + '</div><div class="adm-two am-detail">' + result;
+    return subj + kpi + '<div class="am-main">' + plots + side + '</div>' + visitsRow(s) + '<div class="adm-two am-detail">' + result;
   }
   LOAD.over = function () {
     var run = ++statsRun;
@@ -334,6 +346,10 @@
       var u = s.users, days = fillDays(s.days, s.period, s.now);
       // API returns a rolling window, including part of the day before the first calendar day.
       var acc = u.total;
+      if (s.visits) {
+        var vd = {}; s.visits.days.forEach(function (d) { vd[d.d] = d; });
+        days.forEach(function (d) { var x = vd[d.d]; d.v = x ? x.user + x.guest : 0; d.vg = x ? x.guest : 0; d.vs = x ? x.solve : 0; d.vb = x ? x.back : 0; });
+      }
       var cum = days.map(function () { return 0; });
       for (var i = days.length - 1; i >= 0; i--) { cum[i] = acc; acc -= days[i].reg || 0; }
       var html = overviewTop(s, days, cum);
@@ -380,8 +396,8 @@
           target.querySelectorAll("[data-f=view] button").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
           target.querySelector("#amGraph").innerHTML = chartData(days,cum,activityView);
         }
-        if (b.id === "amCsv") csv("aktivnost-" + s.period, ["date","answers","good","solvers","new","total"], days.map(function(d,i) {
-          return [d.d,d.n,d.good,d.users,d.reg || 0,cum[i]];
+        if (b.id === "amCsv") csv("aktivnost-" + s.period, ["date","answers","good","solvers","new","total","visitors","guests"], days.map(function(d,i) {
+          return [d.d,d.n,d.good,d.users,d.reg || 0,cum[i],d.v || 0,d.vg || 0];
         }), [], ["Дата (МСК)","Ответов","Верных","Решали","Регистраций","Аккаунтов на конец дня"]);
       };
     }).catch(function (e) { if (run === statsRun) fail("over", e); });
