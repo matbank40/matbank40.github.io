@@ -2120,7 +2120,8 @@ a.cab-tile span:after { content: " →"; }
 .ru-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .ru-nav .pill { text-decoration: none; }
 a.pill.to-text { text-decoration: none; font-weight: 500; }
 .ru-src { margin: 4px 0 14px; padding: 10px 16px; background: var(--soft); border-radius: 12px; } .ru-src summary { cursor: pointer; font-weight: 600; } .ru-src[open] summary { margin-bottom: 10px; }
-.ru-link { margin: 0 0 12px; }
+.ru-link { margin: 0 0 12px; } .ru-how { font-size: 14px; color: var(--mute); line-height: 1.5; margin: 0 0 12px; } .ru-by { color: var(--mute); font-size: .92em; }
+.ru-plan summary { cursor: pointer; font-weight: 700; font-size: 18px; } .ru-plan[open] summary { margin-bottom: 12px; }
 .cr-k { border: 0; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); min-width: 0; } .cr-k legend { font-weight: 600; float: left; width: 100%; padding: 0 0 8px; } .cr-k > div { clear: both; display: flex; flex-wrap: wrap; gap: 6px; }
 .cr-k label { display: inline-flex; gap: 8px; align-items: baseline; padding: 7px 12px; border-radius: 10px; background: var(--card); border: 1.5px solid transparent; font-size: 15px; line-height: 1.4; cursor: pointer; }
 .cr-k label:has(input:checked) { border-color: var(--ink); } .cr-k input { accent-color: var(--accent); margin: 0; } .cr-k.off { opacity: .45; }

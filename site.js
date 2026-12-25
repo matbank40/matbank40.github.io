@@ -671,6 +671,8 @@
   function srcText(t, open) {
     return t.text ? '<details class="ru-src"' + (open ? " open" : "") + '><summary>' + (t.text.own ? "Текст «" + t.text.title + "»" : "Текст: " + t.text.title) + '</summary><div class="ru-txt">' + t.text.html + "</div></details>" : "";
   }
+  // целый набор: текст напечатан на сайте и к нему есть все номера
+  function whole(l) { return l.filter(function (t) { return t.text && t.text.own && !t.old && !t.f && !t.h; }); }
   function ownText(l) { var w = l.filter(function (t) { return t.text && t.text.own; }); return w.length ? w : l; }   // текст прямо на странице удобнее ссылки на архив
 
   /* ---------- общее для «Варианта» и «Тренировки» ---------- */
@@ -710,7 +712,7 @@
       '<button class="report" type="button">Нашли ошибку?</button>';
     var own = t.src && t.src !== "fipi";
     var lab = n.lab || n.no;
-    var href = own && !RUS ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/" + (RUS && n.no > 3 && n.no < 23 ? (t.old ? "prezhniy-format/" : own ? "analogi/" : "") : "") + "#t" + esc(t.id);
+    var href = own && !RUS ? "#t" + esc(t.id) : "../" + (n.slug || "zadanie-" + n.no) + "/" + (RUS ? (t.old ? "prezhniy-format/" : own ? "analogi/" : "") : "") + "#t" + esc(t.id);
     return '<article class="task" id="t' + esc(t.id) + '" data-a="' + esc(t.a) + '"' + (t.a2 ? ' data-a2="' + esc(t.a2) + '"' : "") + (t.k ? ' data-k="' + t.k + '"' : "") + (t.o ? ' data-open="' + esc(t.o) + '"' : "") + ' data-no="' + n.no + '" data-part="' + n.part + '" data-src="' + esc(t.src || "fipi") + '"' + (t.lk ? ' data-sol="lock"' : "") + '>' +
       '<a class="idx" href="' + href + '" title="' + esc(n.title) + " · " + esc(t.lab || "банк ФИПИ: " + t.id) + '">' + esc(label == null ? lab : label) + '</a>' +
       '<div class="body">' + (withSrc ? '<span class="srcl' + (own ? " own" : "") + '">№ ' + lab + " · " + esc(t.lab || "Банк ФИПИ") + "</span>" : "") +
@@ -864,15 +866,22 @@
       }).catch(function () {});
     })).then(function () { return imagesReady(root); });
   }
-  var KIMV = "20261224-rus5";
+  var KIMV = "20261224-rus6";
   var SAFARI = /^((?!chrome|android|crios|fxios|yabrowser).)*safari/i.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
 
   // ссылка на задание с другой вкладки номера: находим его в данных и открываем нужную вкладку
-  if (RUS && /^#t\w+$/.test(location.hash) && /\/zadanie-\d+\/$/.test(location.pathname) && !document.getElementById(location.hash.slice(1))) {
-    fetch("../data/" + location.pathname.match(/zadanie-(\d+)/)[1] + ".json").then(function (r) { return r.json(); }).then(function (l) {
-      var t = l.filter(function (x) { return "#t" + x.id === location.hash; })[0]; if (t) location.replace((t.old ? "prezhniy-format/" : "analogi/") + location.hash);
+  if (RUS && /^#t\w+$/.test(location.hash) && /\/(zadani(e|ya)-[\d-]+|sochinenie)\/$/.test(location.pathname) && !document.getElementById(location.hash.slice(1))) {
+    var nos = /sochinenie/.test(location.pathname) ? [27] : /zadaniya-1-/.test(location.pathname) ? [1, 2, 3] : /zadaniya-23/.test(location.pathname) ? [23, 24, 25, 26] : [location.pathname.match(/zadanie-(\d+)/)[1]];
+    Promise.all(nos.map(function (k) { return fetch("../data/" + k + ".json").then(function (r) { return r.json(); }); })).then(function (d) {
+      var t = [].concat.apply([], d).filter(function (x) { return "#t" + x.id === location.hash; })[0]; if (t && (t.old || t.src !== "fipi")) location.replace((t.old ? "prezhniy-format/" : "analogi/") + location.hash);
     }).catch(function () {});
   }
+
+  // текст на сайте ФИПИ: номер группы сразу попадает в буфер обмена
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-copy]"); if (!a || !navigator.clipboard) return;
+    navigator.clipboard.writeText(a.getAttribute("data-copy")).catch(function () {});
+  });
 
   /* ---------- вариант: источник задач, замена и ручной выбор, ссылка ---------- */
   var box = document.getElementById("variant");
@@ -889,14 +898,14 @@
     // задания к одному тексту меняются вместе
     var align = function (no) {
       var g = grpOf(no), t = g && byId(no, vs.pick[no]); if (!t) return null;
-      g.forEach(function (k) { var o = (lists[k] || []).filter(function (y) { return y.x === t.x; })[0]; if (o) vs.pick[k] = o.id; });
+      g.forEach(function (k) { var o = (lists[k] || []).filter(function (y) { return y.x === t.x && !y.old; })[0]; if (o) vs.pick[k] = o.id; });
       return g;
     };
     var redraw = function (no) { (align(no) || [no]).forEach(function (k) { renderSlot(k); }); };
     var pool = function (no, all) {
       var l = lists[no] || [], f = l.filter(function (t) { return vs.src.indexOf(srcOf(t)) >= 0; });
-      if (!all && grpOf(no)) f = ownText(l);   // в вариант идут только задания, у которых текст есть на сайте
-      if (!all) f = f.filter(function (t) { return !t.old; });   // прежний формат ЕГЭ в вариант сам не попадает
+      if (!all && grpOf(no)) { f = whole(f); if (!f.length) f = whole(l); }   // в вариант идут только тексты, которые есть на сайте, со всеми заданиями
+      if (!all) f = f.filter(function (t) { return !t.old && !t.f; });   // прежний формат ЕГЭ в вариант сам не попадает
       return f.length ? f : l;
     };
     var byId = function (no, id) { return (lists[no] || []).filter(function (t) { return t.id === id; })[0]; };
@@ -1359,7 +1368,7 @@
     var run = function (all) {
       if (!st.src.length) { $avail.textContent = "Выберите хотя бы один источник"; return; }
       var id = ++trainingId, no = st.no, count = st.count, sources = st.src.slice();
-      var pick = function (list) { return list.filter(function (t) { return sources.indexOf(t.src || "fipi") >= 0 && !t.old; }); };
+      var pick = function (list) { return list.filter(function (t) { return sources.indexOf(t.src || "fipi") >= 0 && !t.old && !t.f; }); };
       var srcNames = function () { return SRC.filter(function (s) { return sources.indexOf(s.key) >= 0; }).map(function (s) { return s.name; }).join(", "); };
       var fail = function () {
         if (id === trainingId) $list.innerHTML = '<p class="wait" style="padding:24px 0">Не удалось загрузить задания. Обновите страницу.</p>';
@@ -1374,7 +1383,7 @@
           var html = "", k = 0, gx = {};
           NUMS.forEach(function (n, i) {
             var l = pick(lists[i]), g = grpOf(n.no); if (!l.length) return;
-            if (g) { var same = l.filter(function (t) { return t.x === gx[g[0]]; }); l = same.length ? same : ownText(l); }
+            if (g) { var same = l.filter(function (t) { return t.x === gx[g[0]]; }); if (!same.length) same = (lists[i] || []).filter(function (t) { return gx[g[0]] && t.x === gx[g[0]] && !t.old; }); if (!same.length) { same = whole(l); if (!same.length) same = whole(lists[i]); } l = same.length ? same : l; }
             var one = l[Math.floor(Math.random() * l.length)]; if (g) gx[g[0]] = one.x;
             html += taskHtml(nOf(n.no), one, n.no, true); k++;
           });
@@ -1785,7 +1794,7 @@
   if (!items.some(function (it) { return it.id === "russkiy-24-12-2026"; })) {
     items.unshift({
       id: "russkiy-24-12-2026", d: "2026-12-24", t: "Открыли ЕГЭ по русскому языку",
-      p: ["Все 27 заданий: из банка и демоверсий ФИПИ. Есть проверка ответа, памятки и простые объяснения. Предмет переключается вверху главной."],
+      p: ["Все 27 заданий: из банка и демоверсий ФИПИ. Есть проверка ответа и простые объяснения. Предмет переключается вверху главной."],
       url: "/rus/", btn: "Открыть русский"
     });
   }
