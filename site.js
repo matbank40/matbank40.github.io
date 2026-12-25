@@ -71,7 +71,7 @@
     var nt = document.getElementById("notice");
     if (!nt || document.getElementById("login") || document.getElementById("cabinet")) return false;
     var key = "notice-seen", nid = nt.getAttribute("data-id");
-    if (store(key) === nid) return false;
+    if (store(key) === nid || Date.now() / 1000 - nid > 7 * 86400) return false;   // старую новость окном не показываем, она есть в колокольчике
     var go = nt.querySelector(".notice-go[data-in-url]");
     if (go) {
       if (store("mb-token")) { go.href = go.getAttribute("data-in-url"); go.textContent = go.getAttribute("data-in-text"); }
@@ -102,7 +102,7 @@
     var search = document.querySelector(".hero-s input[type=search], #sQ");
     var longHint = search && search.placeholder;
     var fit = function () {
-      if (search) search.placeholder = innerWidth <= 560 ? "Поиск задач" : longHint;
+      if (search) search.placeholder = innerWidth <= 560 ? (RUS ? "№, тема, слово" : "№ или условие") : longHint;
       if (window.mbFitBar) window.mbFitBar();
     };
     var t = null, later = function () { clearTimeout(t); t = setTimeout(fit, 60); };
@@ -532,10 +532,11 @@
       step.innerHTML = (a ? '<a class="card" href="#' + a.id + '"><span>← Текст ' + now + "</span>" + esc(title(a)) + "</a>" : "<i></i>") + (b ? '<a class="card right" href="#' + b.id + '"><span>Текст ' + (now + 2) + " →</span>" + esc(title(b)) + "</a>" : "");
     }
     function show(set) { var i = sets.indexOf(set); if (i < 0) return; sets[now].classList.remove("cur"); sets.forEach(function (s) { s.classList.toggle("cur", s === set); }); now = i; kbHide(); draw(); }
-    function byHash() { var id = decodeURIComponent(location.hash.slice(1)), el = id && document.getElementById(id); return el && el.closest(".ru-set") ? el : null; }
+    function byHash() { var id = decodeURIComponent(location.hash.slice(1)), nn = /^no(\d+)$/.exec(id), el = nn ? document.querySelector('.ru-qs > .task[data-no="' + nn[1] + '"]') : id && document.getElementById(id); return el && el.closest(".ru-set") ? el : null; }
     if (one) {
       step = document.createElement("nav"); step.className = "pager ru-step"; step.setAttribute("aria-label", "Соседние тексты"); sets[sets.length - 1].insertAdjacentElement("afterend", step);
       var el0 = byHash(); show(el0 ? el0.closest(".ru-set") : sets[0]);
+      if (el0 && /^#no/.test(location.hash)) setTimeout(function () { top(el0); }, 60);
       window.addEventListener("hashchange", function () { var el = location.hash ? byHash() : sets[0]; if (!el) return; if (!el.closest(".ru-set").classList.contains("cur")) show(el.closest(".ru-set")); top(el); });
     } else {
       draw();
@@ -1079,7 +1080,7 @@
       }).catch(function () {});
     })).then(function () { return imagesReady(root); });
   }
-  var KIMV = "20261224-rus14";
+  var KIMV = "20261224-rus15";
   var SAFARI = /^((?!chrome|android|crios|fxios|yabrowser).)*safari/i.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
 
   // ссылка на задание с другой вкладки номера: находим его в данных и открываем нужную вкладку
@@ -1182,7 +1183,8 @@
       box.classList.toggle("vlock", on);
       document.getElementById("vro").hidden = !on;
       if (on) document.getElementById("vanswers").checked = false;
-      var kt = on && vs.test;
+      var kt = on && vs.test, rd = on && /&m=(\d+)/.exec(location.hash);   // готовый вариант с сайта
+      if (rd) { document.getElementById("vroText").innerHTML = "<b>Готовый вариант " + rd[1] + ".</b> Решайте здесь с проверкой, скачайте или распечатайте."; var h1 = document.querySelector(".page-head h1"); if (h1) h1.textContent = "Вариант " + rd[1]; var ld = document.querySelector(".page-head .lead"); if (ld) ld.hidden = true; }
       box.classList.toggle("vtest-on", kt);
       document.getElementById("vres").hidden = kt;
       if (kt) document.getElementById("vroText").innerHTML = "<b>Контрольная работа.</b> Вариант собрал учитель: задачи поменять нельзя, проверки ответов нет — запишите решения и ответы, проверит учитель. Вариант можно скачать или распечатать.";
@@ -1428,6 +1430,27 @@
         return new RegExp("(^|[^0-9a-zа-я])" + reEsc(stem(w)));
       }).filter(Boolean);
     };
+    // «№12», «задание 12», «паронимы» — ссылка на сам номер над обычными результатами
+    var ALIAS = RUS ? { 1: "союз местоимение частица наречие", 3: "стиль стилистика", 4: "ударение орфоэпия", 5: "пароним", 6: "плеоназм лексическая ошибка", 7: "форма слова", 8: "грамматическая ошибка", 9: "корень корни чередование", 10: "приставка пре при", 11: "суффикс", 12: "спряжение причастие окончание глагола", 13: "не ни", 14: "слитно раздельно дефис", 15: "н нн", 16: "однородные сложносочиненное", 17: "причастный деепричастный оборот запятая", 18: "вводные слова обращение запятая", 19: "сложноподчиненное придаточное", 21: "тире двоеточие", 22: "тропы средства выразительности метафора эпитет", 24: "типы речи", 25: "фразеологизм синоним антоним", 26: "средства связи предложений", 27: "сочинение" } : { 2: "вектор", 4: "вероятность", 5: "вероятность сложная", 8: "производная первообразная", 16: "экономика кредит вклад финансовая", 18: "параметр" };
+    var $jump = document.createElement("a"); $jump.className = "card s-jump"; $jump.hidden = true; $sum.parentNode.insertBefore($jump, $sum);
+    var jump = function (q) {
+      $jump.hidden = true; if (!q) return;
+      var m = /^(?:№|#|n|номер|задани[ея]|зад\.?|задача)?\s*(?:№|номер)?\s*(\d{1,2})(?:\s*(?:номер|задание))?$/i.exec(q), n = m && nOfS(+m[1]);
+      if (!m) {
+        var w = normQ(q).split(/\s+/).filter(Boolean).map(stem), hit;
+        if (!w.length || /\d/.test(q)) return;
+        hit = SN.filter(function (x) { var t = " " + normQ(x.title + " " + (ALIAS[x.no] || "")); return w.every(function (z) { return t.indexOf(" " + z) >= 0 && (z.length > 2 || t.split(/\s+/).indexOf(z) >= 0); }); });
+        var same1 = hit.filter(function (x) { return normQ(x.title) === normQ(q); }); if (same1.length) hit = same1;
+        if (hit.length > 1) hit = hit.filter(function (x) { return normQ(x.title).indexOf(w[0]) === 0; });
+        if (hit.length !== 1) return;
+        n = hit[0];
+      }
+      if (!n) return;
+      var grp = /^zadaniya-(\d+)-(\d+)$/.exec(n.slug || "");
+      $jump.href = "../" + (n.slug || "zadanie-" + n.no) + "/" + (grp ? "#no" + n.no : "");
+      $jump.innerHTML = "<span><b>Задание № " + esc(n.lab || n.no) + "</b>" + esc(n.title) + (grp ? "<i>вместе с № " + grp[1] + "–" + grp[2] + ", к одному тексту</i>" : "") + '</span><em>Открыть →</em>';
+      $jump.hidden = false;
+    };
     var run = function (q, push) {
       var id = ++searchId;
       paging = false;
@@ -1440,6 +1463,7 @@
       sshown = 0;
       q = (q || "").trim();
       if (push) { try { history.replaceState(null, "", location.pathname + (q ? "?q=" + encodeURIComponent(q) : "")); } catch (e) {} }
+      jump(q);
       if (!q) { $sum.hidden = true; return; }
       var tk = tokens(q);
       var go = function () {
@@ -1460,7 +1484,7 @@
         found.sort(function (a, b) { return a[0] - b[0]; });
         $sum.hidden = false;
         $sum.innerHTML = found.length
-          ? (exact ? "Найдено: <b>" + found.length + "</b> " + word(found.length) : "Точных совпадений нет. Похожие задачи: <b>" + found.length + "</b>") +
+          ? (exact ? "Найдено: <b>" + found.length + "</b> " + word(found.length) : "Точных совпадений нет. Похожие " + (RUS ? "задания" : "задачи") + ": <b>" + found.length + "</b>") +
             " · " + esc(q)
           : "Ничего не нашлось по запросу «" + esc(q) + "». Попробуйте другие слова или уберите числа.";
         $sl.hidden = !found.length;
@@ -1473,7 +1497,7 @@
           .catch(function () { if (id === searchId) $sum.textContent = "Не удалось загрузить поиск. Обновите страницу."; });
       }
     };
-    var word = function (n) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "задача" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "задачи" : "задач"; };
+    var word = function (n) { var a = n % 10, b = n % 100, f = RUS ? ["задание", "задания", "заданий"] : ["задача", "задачи", "задач"]; return a === 1 && b !== 11 ? f[0] : a >= 2 && a <= 4 && (b < 12 || b > 14) ? f[1] : f[2]; };
     var more = function () {
       if (paging || sshown >= found.length) return;
       var id = searchId;
@@ -2018,6 +2042,13 @@
       id: "russkiy-24-12-2026", d: "2026-12-24", t: "Открыли ЕГЭ по русскому языку",
       p: ["Все 27 заданий: из банка и демоверсий ФИПИ. Есть проверка ответа и простые объяснения. Предмет переключается вверху главной."],
       url: "/rus/", btn: "Открыть русский"
+    });
+  }
+  if (!items.some(function (it) { return it.id === "russkiy-25-12-2026"; })) {
+    items.unshift({
+      id: "russkiy-25-12-2026", d: "2026-12-25", t: "Русский язык: 8 готовых вариантов и PDF",
+      li: [["Готовые варианты", "по 27 заданий, без повторов, с ответами."], ["PDF по номерам", "можно распечатать, ответы в конце."], ["Ответ нажатием", "номера вариантов вписываются сами."]],
+      url: "/rus/varianty/", btn: "Открыть варианты"
     });
   }
   var KEY = "mb-ntf-seen", MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];

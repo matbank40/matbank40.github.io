@@ -412,8 +412,8 @@
     var href = !l || !/^[\w-]+$/.test(l.id) ? "" : /^\/[\w\/-]+\/$/.test(l.p || "") ? l.p : open ? open.getAttribute("href") : "";
     if (!href) { if (old) old.remove(); return; }
     var bad = s && s.mistakes ? s.mistakes.length : 0, el = old || document.createElement("section"); el.id = "resume"; el.className = "card resume";
-    el.innerHTML = '<div><b>Продолжить</b><span>Вы остановились на № ' + (+l.no) + (nm ? ": " + esc(nm.textContent.split(":")[0].trim()) : "") + '</span></div><div class="resume-a">' +
-      (bad ? '<a class="btn ghost" href="' + ROOT + 'kabinet/#cabMist">Ошибки: ' + bad + "</a>" : "") + '<a class="btn" href="' + esc(href) + "#t" + esc(l.id) + '">Продолжить</a></div>';
+    el.innerHTML = '<div><b>№ ' + (+l.no) + (nm ? " · " + esc(nm.textContent.trim()) : "") + '</b><span>Последнее задание</span></div><div class="resume-a">' +
+      (bad ? '<a class="btn ghost" href="' + ROOT + 'kabinet/#cabMist">Разобрать ' + bad + " " + (bad % 10 === 1 && bad % 100 !== 11 ? "ошибку" : bad % 10 >= 2 && bad % 10 <= 4 && (bad % 100 < 12 || bad % 100 > 14) ? "ошибки" : "ошибок") + "</a>" : "") + '<a class="btn" href="' + esc(href) + "#t" + esc(l.id) + '">Продолжить</a></div>';
     if (!old) hero.insertAdjacentElement("afterend", el);
   }
   resume(null);
@@ -950,7 +950,7 @@
       var t = s.total, mist = s.mistakes || [];
       var tiles = [
         [t.solved, word(t.solved, "задача решена", "задачи решены", "задач решено")],
-        [pct(t.good, t.tries) + "%", "верных ответов"],
+        [t.tries ? pct(t.good, t.tries) + "%" : "—", "верных ответов"],
         [t.tries, word(t.tries, "попытка", "попытки", "попыток")],
         [mist.length, word(mist.length, "ошибка к разбору", "ошибки к разбору", "ошибок к разбору")]
       ];
