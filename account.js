@@ -256,7 +256,8 @@
     var ln = +art.getAttribute("data-no"), mix = taskList || /\bk-(train|variant)\b/.test(B.className);   // из подборки ведём на страницу номера
     if (ln) ls("mb-last-" + EXAM, JSON.stringify({ no: ln, id: art.id.replace(/^t/, ""), p: mix ? "" : location.pathname, u: (me() || {}).id || 0, t: Math.round(Date.now() / 1000) }));
     if (!token()) {
-      if (!hinted && !ss("mb-hint")) { hinted = true; ss("mb-hint", "1"); toast('Войдите, чтобы сайт запоминал решённые задачи. <a href="' + ROOT + "vhod/?next=" + encodeURIComponent(location.pathname) + '">Войти</a>'); }
+      var cnt = (+ss("mb-cnt") || 0) + 1; ss("mb-cnt", String(cnt));
+      if (cnt > 2 && !hinted && !ss("mb-hint")) { hinted = true; ss("mb-hint", "1"); toast('Войдите, чтобы сайт запоминал решённые задачи. <a href="' + ROOT + "vhod/?next=" + encodeURIComponent(location.pathname + "#" + art.id) + '">Войти</a>'); }
       return;
     }
     var no = +art.getAttribute("data-no");
@@ -373,6 +374,15 @@
     }
   }
 
+  // прогресс по номеру: числитель и знаменатель — из одного набора. n — сколько задач в этом наборе:
+  // у математики это банк ФИПИ, у русского — все задания номера вместе с аналогами
+  function prog(p, n, exam) {
+    var all = exam === "rus", done = all ? p.solved : p.fipi;
+    if (done == null || done > n) return { n: p.solved, text: "решено " + p.solved, bar: null, own: 0 };   // разбивки нет: полосу не рисуем, чтобы не обманывать
+    var w = done ? Math.max(2, Math.floor(100 * done / n)) : 0;
+    return { n: done, text: (all ? "решено " : "ФИПИ · ") + done + " из " + n, bar: w, own: all ? 0 : p.own || 0 };
+  }
+
   // общая главная: прогресс на плитках выбранного экзамена
   var hubCache = {};
   document.addEventListener("mb:hub", function (ev) {
@@ -383,8 +393,8 @@
         document.querySelectorAll(".hb-n[data-no]").forEach(function (t) {
           var p = s.per[t.getAttribute("data-no")], n = +t.getAttribute("data-n");
           if (!p || !n || t.querySelector(".hb-p")) return;
-          t.insertAdjacentHTML("beforeend", '<span class="hb-p" title="решено ' + p.solved + " из " + n + '"><s style="width:' +
-            Math.max(3, Math.min(100, Math.round(100 * p.solved / n))) + '%"></s></span>');
+          var g = prog(p, n, k);
+          if (g.bar != null) t.insertAdjacentHTML("beforeend", '<span class="hb-p" title="' + g.text + '"><s style="width:' + g.bar + '%"></s></span>');
         });
       }).catch(function () {});
   });
@@ -415,12 +425,12 @@
       if (!s.off) resume(s);
       tiles.forEach(function (t) {
         var p = null, n = +t.getAttribute("data-n");
-        (t.getAttribute("data-nos") || t.getAttribute("data-no")).split(",").forEach(function (k) { if (s.per[k]) p = { solved: (p ? p.solved : 0) + s.per[k].solved }; });
+        (t.getAttribute("data-nos") || t.getAttribute("data-no")).split(",").forEach(function (k) { var x = s.per[k]; if (x) p = { solved: (p ? p.solved : 0) + x.solved, fipi: x.fipi, own: x.own }; });
         if (!p || !n) return;
-        var w = Math.min(100, Math.round(100 * p.solved / n));
-        var c = t.querySelector(".count");
-        c.insertAdjacentHTML("beforeend", '<span class="tile-done">решено ' + p.solved + '</span><span class="tile-prog" title="решено ' +
-          p.solved + " из " + n + '"><s style="width:' + Math.max(w, 2) + '%"></s></span>');
+        var g = prog(p, n, EXAM);
+        t.querySelector(".count").insertAdjacentHTML("beforeend", '<span class="tile-done">' + g.text + "</span>" +
+          (g.bar == null ? "" : '<span class="tile-prog" aria-hidden="true"><s style="width:' + g.bar + '%"></s></span>') +
+          (g.own ? '<span class="tile-own" aria-label="Решено аналогов: ' + g.own + '">Аналоги · ' + g.own + "</span>" : ""));
       });
     }).catch(function () {});
   }
@@ -975,10 +985,10 @@
       // по номерам
       var rows = nums.filter(function (n) { return n.part === 1; }).map(function (n) {
         var p = s.per[n.no] || { tries: 0, good: 0, tasks: 0, solved: 0 };
-        var share = n.n ? Math.min(100, pct(p.solved, n.n)) : 0, acc = pct(p.good, p.tries);
+        var g = p.tries ? prog(p, n.n, s.exam) : { n: 0, bar: 0, own: 0, text: "решено 0 из " + n.n }, acc = pct(p.good, p.tries);
         return '<tr><td class="cn"><a href="' + home + n.slug + '">' + esc(n.lab) + "</a></td><td>" + esc(n.title) +
-          '<div class="cab-prog" title="решено ' + p.solved + " из " + n.n + '"><s style="width:' + share + '%"></s></div></td>' +
-          '<td class="nr">' + p.solved + "<small> / " + n.n + "</small></td>" +
+          (g.bar == null ? "" : '<div class="cab-prog" title="' + g.text + '"><s style="width:' + g.bar + '%"></s></div>') + (g.own ? '<small class="cab-own">аналоги · ' + g.own + "</small>" : "") + "</td>" +
+          '<td class="nr">' + g.n + (g.bar == null ? "" : "<small> / " + n.n + "</small>") + "</td>" +
           '<td class="nr">' + (p.tries ? '<span class="acc ' + (acc >= 80 ? "hi" : acc >= 50 ? "mid" : "lo") + '">' + acc + "%</span>" : "—") + "</td></tr>";
       }).join("");
       var numsHtml = '<section class="card cab-sec"><h2>По номерам</h2><table class="cab-table"><thead><tr><th>№</th><th>Тема</th><th class="nr">Решено</th><th class="nr">Точность</th></tr></thead><tbody>' +

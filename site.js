@@ -124,15 +124,15 @@
   /* ---------- обучение для тех, кто зашёл впервые ---------- */
   var TOUR = [
     { t: "Задания по номерам", p: "Все задачи открытого банка ФИПИ разложены по номерам " + (EXAM === "oge" ? "ОГЭ" : "ЕГЭ") + ". Выберите номер на главной — откроются все его задачи.",
-      art: '<div class="tv-tiles"><div class="tv-tile"><b>Задание 7</b><span>Простейшие уравнения</span><i>Открыть задания →</i></div><div class="tv-tile"><b>Задание 9</b><span>Производная</span><i>Открыть задания →</i></div></div>' },
+      art: '<div class="tv-tiles"><div class="tv-tile"><b>Задание 6</b><span>Простейшие уравнения</span><i>Открыть задания →</i></div><div class="tv-tile"><b>Задание 8</b><span>Производная</span><i>Открыть задания →</i></div></div>' },
     { t: "Проверьте свой ответ", p: "В задачах первой части впишите ответ и нажмите «Проверить». Дробь можно писать через запятую или точку.",
       art: '<div class="tv-row"><span class="tv-input">−6</span><span class="tv-pill">Проверить</span><span class="tv-ok">Верно</span></div>' },
     { t: "Черновик прямо на задаче", p: "Нажмите «Черновик» — и пишите маркером поверх условия, как на листке. Есть ластик, отмена и «Очистить».",
       art: '<div class="tv-draft"><svg viewBox="0 0 240 70" aria-hidden="true"><path d="M10 45 C 40 10, 60 10, 80 40 S 120 70, 140 35 S 190 5, 230 30" fill="none" stroke="#e3000f" stroke-width="3" stroke-linecap="round"/></svg><div class="tv-row"><span class="tv-pill dark">Черновик</span><span class="tv-pill"><i class="tv-dot"></i>Маркер</span><span class="tv-pill">Ластик</span></div></div>' },
     { t: "Случайный вариант", p: "Соберите вариант из случайных задач — по одной на каждый номер. Его можно распечатать, а ответы положить в конец.",
       art: '<div class="tv-row"><span class="tv-btn">Собрать случайный вариант</span></div><div class="tv-row"><span class="tv-pill">Распечатать / PDF</span><span class="tv-check"><i></i>Ответы в конце</span></div>' },
-    { t: "Тренировка", p: "Во вкладке «Тренировка» соберите подборку: номер, источники — банк ФИПИ или сборники — и сколько задач решать.",
-      art: '<div class="tv-row"><span class="tv-pill dark">№ 9</span><span class="tv-pill">✓ Банк ФИПИ</span><span class="tv-pill">✓ Ященко 2027</span></div><div class="tv-row"><span class="tv-pill">−&nbsp;&nbsp;5&nbsp;&nbsp;+</span><span class="tv-btn">Собрать подборку</span></div>' },
+    { t: "Тренировка", p: "Во вкладке «Тренировка» соберите подборку: номер, источники — банк ФИПИ или аналоги — и сколько задач решать.",
+      art: '<div class="tv-row"><span class="tv-pill dark">№ 8</span><span class="tv-pill">✓ Банк ФИПИ</span><span class="tv-pill">✓ Аналоги matbank</span></div><div class="tv-row"><span class="tv-pill">−&nbsp;&nbsp;5&nbsp;&nbsp;+</span><span class="tv-btn">Собрать подборку</span></div>' },
     { t: "PDF и рисунки", p: "Каждый номер можно скачать в PDF для печати. Нажмите на рисунок в задаче — он увеличится.",
       art: '<div class="tv-row"><span class="tv-pill">PDF</span><span class="tv-pill">Скачать PDF</span><span class="tv-zoom">⤢</span></div>' }
   ];
@@ -140,7 +140,7 @@
   if (RUS) {
     TOUR[0].p = "Задания банка и демоверсий ФИПИ разложены по номерам ЕГЭ. Выберите номер на главной странице русского языка — откроются все его задания.";
     TOUR[0].art = '<div class="tv-tiles"><div class="tv-tile"><b>Задание 4</b><span>Ударения</span><i>Открыть задания →</i></div><div class="tv-tile"><b>Задание 15</b><span>Н и НН</span><i>Открыть задания →</i></div></div>';
-    TOUR[1].p = "Впишите цифры или слово и нажмите «Проверить». Порядок цифр важен только в заданиях 8 и 22 — как на экзамене.";
+    TOUR[1].p = "Нажимайте прямо на варианты, номера впишутся сами. Слово впишите и нажмите «Проверить».";
     TOUR[1].art = '<div class="tv-row"><span class="tv-input">1245</span><span class="tv-pill">Проверить</span><span class="tv-ok">Верно</span></div>';
     TOUR.pop();
   }
@@ -197,37 +197,24 @@
     if (a) { e.preventDefault(); showTour(); }
   });
 
-  /* ---------- предложение войти: один раз, если вход подключён и человек не вошёл ---------- */
-  function showAuthAsk(done) {
-    var B = document.body, root = B.getAttribute("data-root") || "";
-    if (!B.getAttribute("data-api") || store("mb-token") || store("auth-ask") === "1" ||
-        document.getElementById("login") || document.getElementById("cabinet")) return done && done();
-    var el = document.createElement("div");
-    el.className = "notice ask";
-    el.innerHTML = '<div class="notice-box" role="dialog" aria-modal="true" aria-labelledby="ask-title">' +
-      '<button class="notice-x" type="button" aria-label="Закрыть">×</button>' +
-      '<h2 id="ask-title">Войдите, чтобы открыть решения</h2>' +
-      '<ul class="notice-list">' +
-      '<li><b>Пошаговые решения</b><span>к задачам ФИПИ и аналогам открываются только после входа</span></li>' +
-      '<li><b>Прогресс и ошибки</b><span>без входа не сохраняются: решённое не отмечается, статистики нет</span></li>' +
-      '</ul>' +
-      '<p class="ask-how">Вход и решения бесплатны.</p>' +
-      '<div class="notice-actions"><a class="btn red" data-a="go" href="' + root + 'vhod/?next=' + encodeURIComponent(location.pathname) + '">Войти или зарегистрироваться</a>' +
-      '<button class="btn ghost" data-a="skip" type="button">Пропустить</button></div></div>';
-    document.body.appendChild(el);
-    var close = function () { el.remove(); document.removeEventListener("keydown", onKey); store("auth-ask", "1"); if (done) done(); };
-    var onKey = function (e) { if (e.key === "Escape") close(); };
-    el.addEventListener("click", function (e) {
-      if (e.target.closest('[data-a="go"]')) { store("auth-ask", "1"); return; }
-      if (e.target === el || e.target.closest('.notice-x, [data-a="skip"]')) close();
-    });
-    document.addEventListener("keydown", onKey);
-    el.querySelector('[data-a="go"]').focus();
-  }
-  var afterTour = function () { if (!showNotice()) showAuthAsk(); };
+  // новичок закрыл знакомство — дальше сразу к заданиям: ни новости, ни вход вторым окном не открываем (вход предложит кнопка «Решение»)
+  if (store("tour-done") === "1" || (navigator.webdriver && !window.mbTourTest)) showNotice();
+  else showTour(function () { var nt = document.getElementById("notice"); if (nt) store("notice-seen", nt.getAttribute("data-id")); });
 
-  if (store("tour-done") === "1" || navigator.webdriver) afterTour();
-  else showTour(afterTour);
+  // ушли входить с заполненными ответами — вернём их на место
+  (function () {
+    var K = "mb-keep";
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="vhod/"]'); if (!a) return;
+      var v = {}, n = 0;
+      document.querySelectorAll("article.task .ans").forEach(function (i) { if (i.value) { v[i.closest("article.task").id] = i.value; n++; } });
+      if (n) try { sessionStorage.setItem(K, JSON.stringify({ p: location.pathname, v: v })); } catch (er) {}
+    }, true);
+    var d = null; try { d = JSON.parse(sessionStorage.getItem(K) || "null"); } catch (e) {}
+    if (!d || d.p !== location.pathname) return;
+    try { sessionStorage.removeItem(K); } catch (e) {}
+    setTimeout(function () { Object.keys(d.v).forEach(function (id) { var t = document.getElementById(id), i = t && t.querySelector(".ans"); if (i && !i.value) { i.value = d.v[id]; i.dispatchEvent(new Event("input", { bubbles: true })); } }); }, 0);
+  })();
 
   /* ---------- своя клавиатура для ответа: на телефонах у системной часто нет минуса ---------- */
   // телефон/планшет: основной указатель — палец, или есть тач и нет наведения (Android с «нестандартным» разрешением, iPad)
@@ -380,16 +367,24 @@
   }
 
   /* ---------- русский язык: ответ нажатием на варианты ---------- */
-  // № 8, 22 и 26: клетки А Б В Г Д, как в бланке. Цифра встаёт в выбранную клетку, потом выбор переходит дальше
+  // задания на соответствие: клетки А Б В Г Д, как в бланке. Каждая живёт сама по себе, пустая внутри ответа хранится как «_»
+  function cellsOf(task) {
+    var n = decode(task.getAttribute("data-a")).length, v = String((task.querySelector(".ans") || {}).value || "").replace(/[^\d_]/g, "").split(""), out = [];
+    for (var i = 0; i < n; i++) out.push(/\d/.test(v[i] || "") ? v[i] : "");
+    return out;
+  }
+  function curCell(task, c) { var e = c.indexOf(""); return task._at != null ? task._at : e; }   // −1: всё заполнено и клетка не выбрана
   function putCell(task, k) {
-    var i = task.querySelector(".ans"), v = digits(i.value).split(""), n = decode(task.getAttribute("data-a")).length;
-    var at = task._at == null ? v.length : Math.min(task._at, v.length);
-    if (k === "back") { if (task._at != null && at < v.length) v = v.slice(0, at); else v.pop(); task._at = null; }
-    else if (/^\d$/.test(k)) {
-      if (at >= n) { var o = task.querySelector(".verdict"); o.textContent = "Чтобы исправить, нажмите на букву"; o.className = "verdict wait"; return; }
-      v[at] = k; task._at = null;
+    var i = task.querySelector(".ans"), c = cellsOf(task), at = curCell(task, c), n = c.length;
+    if (k === "back") {
+      if (task._tap) { if (at >= 0) c[at] = ""; }                      // клетку выбрали сами: меняем только её
+      else { var last = at < 0 ? n - 1 : at - 1; while (last >= 0 && !c[last]) last--; if (last < 0) return; c[last] = ""; task._at = last; }
+    } else if (/^\d$/.test(k)) {
+      if (at < 0) { var o = task.querySelector(".verdict"); o.textContent = "Чтобы исправить, нажмите на букву"; o.className = "verdict wait"; return; }
+      c[at] = k; task._tap = false; task._at = null;
+      for (var z = at + 1; z < n; z++) if (!c[z]) { task._at = z; break; }   // дальше — следующая пустая
     } else return;
-    i.value = v.join(""); i.dispatchEvent(new Event("input", { bubbles: true }));
+    i.value = c.map(function (x) { return x || "_"; }).join("").replace(/_+$/, ""); i.dispatchEvent(new Event("input", { bubbles: true }));
   }
   function drawPick(task) {
     var i = task.querySelector(".ans"), k = task.getAttribute("data-k"), d = digits(i ? i.value : "");
@@ -397,10 +392,15 @@
       var on = d.indexOf(o.getAttribute("data-d")) >= 0;
       o.classList.toggle("on", on); if (k !== "seq") o.setAttribute("aria-checked", on ? "true" : "false");
     });
-    var at = task._at == null ? d.length : Math.min(task._at, d.length);
-    task.querySelectorAll(".ru-cells button").forEach(function (c, x) {
-      c.lastChild.textContent = d[x] || ""; c.classList.toggle("cur", x === at);
-      c.setAttribute("aria-label", c.firstChild.textContent + ": " + (d[x] || "пусто"));
+    if (k !== "seq") return;
+    var c = cellsOf(task), at = curCell(task, c);
+    task.querySelectorAll(".opt").forEach(function (o) {   // у выбранного варианта видно, к какой букве он отнесён
+      var l = c.map(function (x, z) { return x === o.getAttribute("data-d") ? "АБВГДЕ"[z] : ""; }).join("");
+      if (l) o.setAttribute("data-l", l); else o.removeAttribute("data-l");
+    });
+    task.querySelectorAll(".ru-cells button").forEach(function (b, x) {
+      b.lastChild.textContent = c[x]; b.classList.toggle("cur", x === at);
+      b.setAttribute("aria-label", b.firstChild.textContent + ": " + (c[x] || "пусто") + (x === at ? ", выбрана" : ""));
     });
   }
   function prepPick(task) {
@@ -424,22 +424,32 @@
   if (RUS) {
     var prepAll = function (root) { if (root.matches && root.matches(".task")) prepPick(root); else root.querySelectorAll && root.querySelectorAll(".task[data-k]").forEach(prepPick); };
     prepAll(document);
-    // подсказка у первого такого задания — пока ученик ни разу не ответил нажатием
-    var tip = null, t0 = store("ru-tap") === "1" ? null : [].filter.call(document.querySelectorAll(".task"), function (x) { return x._pick && x.offsetParent && x.querySelector(".opt"); })[0];
-    if (t0) { tip = document.createElement("p"); tip.className = "ru-tip"; tip.textContent = t0.getAttribute("data-k") === "seq" ? "Нажмите на предложение, и его номер встанет в клетку." : "Нажимайте прямо на номера, ответ впишется сам."; t0.querySelector(".tools").insertAdjacentElement("beforebegin", tip); }
+    // подсказка у первого такого задания: у каждого способа ответа своя, пока ученик ни разу так не ответил
+    var tip = null, tapKey = function (x) { return "ru-tap-" + (x.getAttribute("data-k") === "seq" ? "seq" : x.querySelector(".ru-pick") ? "list" : "mark"); };
+    var t0 = [].filter.call(document.querySelectorAll(".task"), function (x) { return x._pick && x.offsetParent && x.querySelector(".opt"); })[0];
+    if (t0 && store(tapKey(t0)) !== "1") {
+      tip = document.createElement("p"); tip.className = "ru-tip"; var ty = tapKey(t0);
+      tip.textContent = ty === "ru-tap-seq" ? "Нажмите на вариант, и его номер встанет в клетку А, следующий — в Б. Клетки внизу, любую можно выбрать и исправить." : ty === "ru-tap-list" ? "Нажимайте прямо на номера, ответ впишется сам." : "Нажимайте на цифры в тексте, ответ впишется сам.";
+      var m0 = ty === "ru-tap-seq" && (t0.querySelector(".ru-m") || t0.querySelector(".ru-pick")); (m0 || t0.querySelector(".tools")).insertAdjacentElement("beforebegin", tip);
+    }
     new MutationObserver(function (l) { l.forEach(function (m) { m.addedNodes.forEach(function (x) { if (x.nodeType === 1) prepAll(x); }); }); }).observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
     document.addEventListener("input", function (e) { var t = e.target.matches && e.target.matches(".task .ans") && e.target.closest(".task"); if (t && t._pick) drawPick(t); });
     var pickOpt = function (o) {
       var task = o.closest(".task"), i = task.querySelector(".ans"), k = task.getAttribute("data-k"), d = o.getAttribute("data-d"), v = digits(i.value);
-      if (tip) { tip.remove(); tip = null; } store("ru-tap", "1");
-      if (k === "seq") { putCell(task, d); return; }
+      if (tip) { tip.remove(); tip = null; } store(tapKey(task), "1");
+      if (k === "seq") {   // повторное нажатие на уже вписанный номер убирает его, если не выбрана другая клетка
+        var cs = cellsOf(task), was = cs.indexOf(d);
+        if (was >= 0 && !task._tap) { task._at = was; task._tap = true; putCell(task, "back"); task._tap = false; }
+        else putCell(task, d);
+        return;
+      }
       i.value = k === "num" ? (v === d ? "" : d) : (v.indexOf(d) >= 0 ? v.split(d).join("") : v + d).split("").sort().join("");
       i.dispatchEvent(new Event("input", { bubbles: true }));
     };
     document.addEventListener("click", function (e) {
       var c = e.target.closest(".ru-cells button"), o = e.target.closest(".opt"), t;
       if (c) {
-        t = c.closest(".task"); t._at = [].indexOf.call(c.parentNode.children, c); drawPick(t);
+        t = c.closest(".task"); t._at = [].indexOf.call(c.parentNode.children, c); t._tap = true; drawPick(t);
         if (TOUCH) { t.querySelectorAll(".ans").forEach(function (i) { i.readOnly = true; }); kbShow(t.querySelector(".ans")); }
       } else if (o && !e.target.closest("a, button, input") && !(window.getSelection && String(getSelection()))) pickOpt(o);
     });
@@ -459,11 +469,19 @@
     if (items.length < 2) return;
     var top = function (el) { el.scrollIntoView({ block: "start", behavior: "instant" }); };
     var chips = document.querySelectorAll(".ru-nav a.pill");
-    var pos = document.createElement("button"); pos.type = "button"; pos.className = "ru-pos"; pos.setAttribute("aria-haspopup", "dialog"); document.body.appendChild(pos);
+    var pos = document.createElement("button"); pos.type = "button"; pos.className = "ru-pos"; pos.setAttribute("aria-haspopup", "dialog"); 
+    var bar = document.createElement("div"); bar.className = "ru-bar"; bar.setAttribute("role", "navigation"); bar.setAttribute("aria-label", one ? "Переход по текстам" : "Переход по заданиям");
+    bar.innerHTML = '<button type="button" class="ru-go" data-s="-1" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="ru-go" data-s="1" aria-label="Вперёд"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
+    bar.insertBefore(pos, bar.lastChild); document.body.appendChild(bar); document.body.classList.add("has-bar");
+    bar.addEventListener("click", function (e) {
+      var g = e.target.closest(".ru-go"), x = g && items[now + +g.getAttribute("data-s")]; if (!x) return;
+      kbHide(); if (one) location.hash = x.id; else { now = items.indexOf(x); top(x); draw(); }
+    });
     var step = null;
     function title(x) { var h = x && x.querySelector("h2"); return h ? h.textContent : ""; }
     function draw() {
       pos.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg><span>' + W + " " + (now + 1) + " из " + items.length + "</span>";
+      bar.firstChild.disabled = !now; bar.lastChild.disabled = now === items.length - 1;
       if (!one) return;
       chips.forEach(function (c) {
         var on = c.getAttribute("href") === "#" + sets[now].id; c.classList.toggle("cur", on); if (on) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current");
@@ -558,7 +576,10 @@
     if (box.getAttribute("data-ok") && task.dataset.src !== "egkr" && solToken()) { showBox(box, btn, true); return; }
     if (!SOL_API) { box.innerHTML = lockCard(task, "soon"); showBox(box, btn, true); return; }
     var tk = solToken();
-    if (!tk) { box.innerHTML = lockCard(task, "login"); showBox(box, btn, true); return; }
+    if (!tk) {   // приглашение уже есть на месте — всплывающее не нужно
+      document.querySelectorAll(".toast").forEach(function (t) { if (t.querySelector('a[href*="vhod/"]')) t.remove(); });
+      box.innerHTML = lockCard(task, "login"); showBox(box, btn, true); return;
+    }
     box.innerHTML = '<p class="wait sol-wait">' + (RUS ? "Загружаем объяснение…" : "Загружаем решение…") + '</p>'; showBox(box, btn, true);
     var solId = task.dataset.solId || task.id.replace(/^t/, "");
     fetch(SOL_API + "/api/sol?id=" + encodeURIComponent(solId), { cache: "no-store", headers: { Authorization: "Bearer " + tk } })
@@ -1017,7 +1038,7 @@
       }).catch(function () {});
     })).then(function () { return imagesReady(root); });
   }
-  var KIMV = "20261224-rus12";
+  var KIMV = "20261224-rus13";
   var SAFARI = /^((?!chrome|android|crios|fxios|yabrowser).)*safari/i.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
 
   // ссылка на задание с другой вкладки номера: находим его в данных и открываем нужную вкладку
@@ -1576,15 +1597,16 @@
   "use strict";
   var dr = document.getElementById("drawer"), bg = document.getElementById("drawerBg"), btn = document.getElementById("menuBtn");
   if (dr && bg && btn) {
-    var last = null;
+    var last = null, rest = function (on) { [].forEach.call(document.body.children, function (x) { if (x !== dr && x !== bg && x.tagName !== "SCRIPT") x.inert = on; }); };
+    dr.inert = true;
     var open = function () {
-      last = document.activeElement;
+      last = document.activeElement; dr.inert = false; rest(true);
       document.documentElement.classList.add("dr-open");
       dr.setAttribute("aria-hidden", "false"); btn.setAttribute("aria-expanded", "true");
       setTimeout(function () { var f = dr.querySelector(".dr-x"); if (f) f.focus(); }, 60);
     };
     var close = function () {
-      document.documentElement.classList.remove("dr-open");
+      document.documentElement.classList.remove("dr-open"); rest(false); dr.inert = true;
       dr.setAttribute("aria-hidden", "true"); btn.setAttribute("aria-expanded", "false");
       if (last && last.focus) last.focus();
     };
@@ -1593,6 +1615,14 @@
     dr.querySelector(".dr-x").addEventListener("click", close);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.documentElement.classList.contains("dr-open")) close(); });
     dr.addEventListener("click", function (e) { var a = e.target.closest("a"); if (a && (a.hasAttribute("data-tour") || a.hasAttribute("data-feedback") || a.getAttribute("href").indexOf("#") >= 0)) close(); });
+    // Tab и Shift+Tab ходят по кругу внутри меню
+    dr.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var l = [].filter.call(dr.querySelectorAll("a[href], button, input, summary"), function (x) { return x.offsetParent && !x.disabled; }), a = l[0], z = l[l.length - 1];
+      if (!l.length) return;
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    });
+    document.querySelectorAll(".exsw > summary").forEach(function (s) { var f = s.querySelector(".exs-full"); if (f) s.setAttribute("aria-label", f.textContent + ", выбрать предмет"); });
     window.MBDrawer = { open: open, close: close };
   }
 
