@@ -1080,7 +1080,7 @@
       }).catch(function () {});
     })).then(function () { return imagesReady(root); });
   }
-  var KIMV = "20261224-rus15";
+  var KIMV = "20261226-rus16";
   var SAFARI = /^((?!chrome|android|crios|fxios|yabrowser).)*safari/i.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
 
   // ссылка на задание с другой вкладки номера: находим его в данных и открываем нужную вкладку

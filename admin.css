@@ -170,3 +170,23 @@
   .k-admin .adm-users td:nth-child(2){min-width:110px;max-width:145px;white-space:normal;overflow-wrap:anywhere}
   .k-admin .adm-users td .sub{font-size:11px}
 }
+
+/* предметы */
+.am-subj{display:flex;gap:6px;margin-top:18px;padding:6px;background:var(--card);border:1px solid var(--am-border);border-radius:18px;box-shadow:var(--am-shadow)}
+.am-subj button{flex:1 1 0;min-width:0;border:0;background:none;border-radius:13px;padding:13px 10px;font:600 16px "Inter",sans-serif;letter-spacing:-.02em;color:var(--am-hint);cursor:pointer}
+.am-subj button:hover{color:var(--ink);background:var(--soft)}
+.am-subj button.on{background:var(--ink);color:var(--card)}
+.am-metrics.am-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.am-one{margin-top:16px}
+.am-pair{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.am-pair th,.am-pair td{padding:12px 0 12px 14px;text-align:right;border-top:1px solid var(--line);font-weight:500}
+.am-pair thead th,.am-pair thead td{border-top:0;padding-top:0;font-weight:600}
+.am-pair tbody th{text-align:left;padding-left:0}
+.am-pair tbody th small{display:block;color:var(--am-hint);font-size:12.5px;font-weight:400;margin-top:2px}
+.am-pair td b{font-size:19px;font-weight:700;letter-spacing:-.03em}
+.am-pair td:last-child b{font-weight:500}
+.am-pair thead button{border:0;background:none;color:var(--am-blue);font:600 15px "Inter",sans-serif;cursor:pointer;padding:6px 0;display:inline-flex;align-items:center;gap:5px}
+.am-pair thead button:hover{text-decoration:underline}
+.am-pair thead .am-ico{width:15px;height:15px}
+.am-pairnote{color:var(--am-hint);font-size:13px;line-height:1.45;margin:14px 0 0}
+@media (max-width:640px){.am-subj button{padding:12px 4px;font-size:14px}.am-metrics.am-three{grid-template-columns:1fr 1fr}.am-pair{font-size:13.5px}.am-pair th,.am-pair td{padding:11px 0 11px 8px}.am-pair td b{font-size:16px}.am-pair thead button{font-size:13px}.am-pair thead .am-ico{display:none}.am-pair tbody th small{font-size:11.5px}}

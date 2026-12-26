@@ -69,7 +69,13 @@
       for (var i = 0; i < L.length; i++) if (L[i][1].test(t)) return L[i][0];
       return "other";
     }
-    function send(k) { api("/api/visit", { method: "POST", body: { k: k, src: v.s, back: v.b } }).catch(function () {}); }
+    function send(k, ex) { api("/api/visit", { method: "POST", body: ex ? { k: k, ex: ex, acc: token() ? 1 : 0 } : { k: k, src: v.s, back: v.b } }).catch(function () {}); }
+    // раздел предмета открыт (open) и гость в нём решал (try): по одному разу за день с одного браузера
+    function mark(k) {
+      var ex = B.getAttribute("data-exam"), id = k + ":" + ex; v.x = v.x || {};
+      if (!ex || v.x[id] || /\bk-(admin|cabinet|doc|login|plus|news)\b/.test(B.className)) return;
+      v.x[id] = 1; save(); send(k, ex);
+    }
     function save() { ls("mb-visit", JSON.stringify(v)); }
     if (navigator.webdriver && !window.mbCountTest) return function () {};   // роботов не считаем
     try { v = JSON.parse(ls("mb-visit") || "null"); } catch (e) {}
@@ -78,7 +84,8 @@
       if (!ls("mb-visit")) return function () {};   // память браузера закрыта: не считаем, иначе каждая страница стала бы новым человеком
       send(v.w);
     } else if (v.w === "guest" && token()) { v.w = "user"; save(); send("login"); }
-    return function () { if (v.w === "guest" && !v.t && !token()) { v.t = 1; save(); send("solve"); } };
+    mark("open");
+    return function () { if (token()) return; mark("try"); if (v.w === "guest" && !v.t) { v.t = 1; save(); send("solve"); } };
   })();
 
   /* ---------- пригласительная ссылка: ?r=код ---------- */
